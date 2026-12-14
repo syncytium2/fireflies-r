@@ -6,16 +6,25 @@ treat slices and animals, not cells, as the units that were sampled.
 
 Front page, with example figures on simulated data: https://fireflies.tonydefazio.com
 
-**Status: nothing here is installable yet.** What exists:
+**Status: early development.** What exists:
 
-- [`docs/input-format.md`](docs/input-format.md): the draft input format. One table of event
-  summaries plus a small settings CSV that says which column is which.
+- **The export checker.** `check_export()` reads an export and a small settings CSV that says
+  which column is the animal, slice, cell, condition, group and event count, and what each
+  measure is. It reports every problem with the rows involved and drops nothing. Format and
+  checks: [`docs/input-format.md`](docs/input-format.md).
+
+  ```r
+  # install.packages("remotes"); remotes::install_github("syncytium2/fireflies-r")
+  library(fireflies)
+  check_export_file(system.file("extdata", "demo.csv", package = "fireflies"),
+                    example_settings())
+  ```
 - [`spikes/webr-kr/`](spikes/webr-kr/): a test showing the statistics (`afex` with
   Kenward-Roger degrees of freedom) run in webR, R compiled to WebAssembly. That is what will let
   fireflies run in a browser with your data staying on your machine.
 
-Planned: the export checker, the figures and the models as an R package, a command-line tool
-over them, and a browser version that loads the same package.
+Planned: the figures and the models, a command-line tool over the package, and a browser
+version that loads the same package.
 
 All data in this repository are simulated.
 

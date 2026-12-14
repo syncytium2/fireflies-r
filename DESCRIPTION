@@ -1,0 +1,16 @@
+Package: fireflies
+Title: Check, Plot and Model Event Data from Cells Nested in Slices and Animals
+Version: 0.0.0.9000
+Authors@R: person("Richard", "DeFazio", role = c("aut", "cre"),
+    email = "36701757+syncytium2@users.noreply.github.com")
+Description: Tools for calcium-imaging event summaries recorded as cells within
+    slices within animals. This early version checks an export against a small
+    settings file that declares which column is the animal, slice, cell,
+    condition, group, event count and each measure. Every problem is reported
+    and no row is dropped.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports: utils
+URL: https://github.com/syncytium2/fireflies-r, https://fireflies.tonydefazio.com
+BugReports: https://github.com/syncytium2/fireflies-r/issues

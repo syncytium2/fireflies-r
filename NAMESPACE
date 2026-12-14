@@ -1,0 +1,8 @@
+export(read_settings)
+export(example_settings)
+export(read_labels)
+export(check_export)
+export(check_export_file)
+S3method(print, fireflies_check)
+S3method(format, fireflies_check)
+importFrom(utils, read.csv, head)
