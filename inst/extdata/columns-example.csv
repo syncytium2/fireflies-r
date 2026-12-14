@@ -1,0 +1,10 @@
+role,column,metric_type,transform,label,unit,reference
+animal,mouse_id,,,,,
+slice,slice_id,,,,,
+cell,roi_id,,,,,
+condition,treatment,,,,,baseline
+group,group_id,,,,,
+event_count,n_events,,,,,
+metric,freq,rate,sqrt,event rate,Hz,
+metric,amp_median,per_event_size,log10,amplitude,dF/F0,
+metric,width_median,per_event_size,log10,event width,s,
