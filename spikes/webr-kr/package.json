@@ -1,15 +1,8 @@
 {
-  "name": "webr-spike",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "name": "webr-kr-test",
+  "private": true,
+  "type": "module",
+  "description": "Runs fit.R in webR under Node, for comparison with native R",
   "dependencies": {
     "webr": "^0.6.1"
   }
