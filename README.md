@@ -1,5 +1,7 @@
 # fireflies
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25205043.svg)](https://doi.org/10.5281/zenodo.25205043)
+
 Checks for calcium-imaging event data recorded as cells within slices within animals.
 
 Before an export is plotted or modeled, fireflies checks that it says what it should: that
@@ -95,7 +97,11 @@ All data in this repository are simulated: `inst/extdata/demo.csv` is made by
 
 ## Citing
 
-See [CITATION.cff](CITATION.cff), or in R: `citation("fireflies")`.
+DeFazio R (2026). fireflies: checks for calcium-imaging event data from cells nested in
+slices and animals. Version 0.1.0. https://doi.org/10.5281/zenodo.25205043
+
+Also in [CITATION.cff](CITATION.cff) and, in R, `citation("fireflies")`. Cite the version you
+used; each release has its own DOI on Zenodo.
 
 ## License
 

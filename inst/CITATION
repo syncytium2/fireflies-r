@@ -4,5 +4,6 @@ bibentry(
   author  = person("Richard", "DeFazio", comment = c(ORCID = "0000-0001-7302-7528")),
   year    = "2026",
   note    = paste("R package version", meta$Version),
+  doi     = "10.5281/zenodo.25205043",
   url     = "https://github.com/syncytium2/fireflies-r"
 )

@@ -12,6 +12,8 @@ authors:
     given-names: Richard
     orcid: "https://orcid.org/0000-0001-7302-7528"
 version: 0.1.0
+doi: 10.5281/zenodo.25205043
+date-released: 2026-12-14
 license: MIT
 repository-code: "https://github.com/syncytium2/fireflies-r"
 url: "https://fireflies.tonydefazio.com"
