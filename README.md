@@ -18,3 +18,9 @@ Planned: the export checker, the figures and the models as an R package, a comma
 over them, and a browser version that loads the same package.
 
 All data in this repository are simulated.
+
+## License
+
+MIT ([LICENSE.md](LICENSE.md)): free to use, modify and share, keeping the copyright notice.
+The packages fireflies calls (lme4, afex, pbkrtest, emmeans and others) keep their own
+licenses.
