@@ -11,6 +11,6 @@ Description: Tools for calcium-imaging event summaries recorded as cells within
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1)
-Imports: utils
+Imports: utils, jsonlite
 URL: https://github.com/syncytium2/fireflies-r, https://fireflies.tonydefazio.com
 BugReports: https://github.com/syncytium2/fireflies-r/issues

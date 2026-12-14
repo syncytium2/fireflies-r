@@ -23,8 +23,21 @@ Front page, with example figures on simulated data: https://fireflies.tonydefazi
   Kenward-Roger degrees of freedom) run in webR, R compiled to WebAssembly. That is what will let
   fireflies run in a browser with your data staying on your machine.
 
-Planned: the figures and the models, a command-line tool over the package, and a browser
-version that loads the same package.
+- **The `fireflies` command.** The same checker from a shell, for people and coding agents:
+
+  ```sh
+  Rscript -e 'fireflies::install_cli()'        # writes ~/.local/bin/fireflies
+  fireflies settings-template --out settings.csv  # then edit the column names
+  fireflies check export.csv --settings settings.csv
+  fireflies check export.csv --settings settings.csv --json
+  ```
+
+  Exit codes: 0 no warnings, 1 warnings (report written), 2 export refused, 64 usage or
+  settings error. `fireflies help check` describes the JSON fields. For coding agents:
+  [AGENTS.md](AGENTS.md).
+
+Planned: figures and models, as `fireflies plot` and `fireflies stats` and in R, and a
+browser version that loads the same package.
 
 All data in this repository are simulated.
 
