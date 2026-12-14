@@ -1,12 +1,11 @@
-# fireflies input format (draft, 2026-12-14)
+# fireflies input format (version 0.1.0)
 
 fireflies reads one table of event summaries: one row per **cell × condition**, with cells
 nested in slices and slices nested in animals. A second small file, the **column settings**,
 tells fireflies which column is which. Nothing about your lab is built in.
 
-Status: draft. The checker is implemented (`check_export()`); figures and models are not yet.
-The format is defined by fireflies; the lab's interface2 exports are one producer that already
-fits it.
+The checker (`check_export()`, `fireflies check`) implements everything on this page. Figures
+and models will read the same format.
 
 ## The data table (CSV)
 

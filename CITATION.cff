@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use fireflies, please cite it as below."
+type: software
+title: "fireflies: checks for calcium-imaging event data from cells nested in slices and animals"
+abstract: >-
+  An R package and command-line tool that checks exports of calcium-imaging
+  event summaries recorded as cells within slices within animals. A settings
+  file maps any lab's column names to roles; the checks report every problem
+  with the rows involved and drop no row.
+authors:
+  - family-names: DeFazio
+    given-names: Richard
+    orcid: "https://orcid.org/0000-0001-7302-7528"
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/syncytium2/fireflies-r"
+url: "https://fireflies.tonydefazio.com"
+keywords:
+  - calcium imaging
+  - neuroscience
+  - data validation
+  - R

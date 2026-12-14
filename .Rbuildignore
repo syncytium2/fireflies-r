@@ -6,3 +6,5 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^AGENTS\.md$
+^CITATION\.cff$
+^data-raw$

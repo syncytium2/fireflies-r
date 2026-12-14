@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title   = "fireflies: Checks for Calcium-Imaging Event Data from Cells Nested in Slices and Animals",
+  author  = person("Richard", "DeFazio", comment = c(ORCID = "0000-0001-7302-7528")),
+  year    = "2026",
+  note    = paste("R package version", meta$Version),
+  url     = "https://github.com/syncytium2/fireflies-r"
+)
