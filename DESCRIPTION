@@ -1,16 +1,18 @@
 Package: fireflies
-Title: Check Calcium-Imaging Event Data from Cells Nested in Slices and Animals
-Version: 0.1.0
+Title: Check Data Nested Three Levels Deep Before Plotting or Modeling
+Version: 0.2.0
 Authors@R: person("Richard", "DeFazio", role = c("aut", "cre", "cph"),
     email = "36701757+syncytium2@users.noreply.github.com",
     comment = c(ORCID = "0000-0001-7302-7528"))
-Description: Checks exports of calcium-imaging event summaries recorded as
-    cells within slices within animals, before they are plotted or modeled.
-    A small settings file declares which column is the animal, slice, cell,
-    condition, group, event count and each measure, so the checks work on any
-    lab's column names. Checks cover agreement between event counts and
-    measures, nesting, duplicate rows, missing reference conditions and
-    inconsistent labels. Every problem is reported with the rows involved and
+Description: Checks exports of data nested three levels deep, such as cells
+    within brain slices within animals, horses within races at racetracks or
+    pupils within classes within schools, before they are plotted or modeled.
+    A small settings file declares which columns hold the levels and what to
+    call them, plus optional conditions, groups, event counts and the
+    measures, so the checks work on any column names. Checks cover nesting,
+    duplicate rows, missing reference conditions, inconsistent labels, values
+    an axis cannot show and, for event data, agreement between event counts
+    and measures. Every problem is reported with the rows involved and
     no row is dropped. Includes a command-line tool with JSON output for
     scripts and coding agents.
 License: MIT + file LICENSE

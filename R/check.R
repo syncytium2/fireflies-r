@@ -34,7 +34,7 @@
 
 #' Check an export against column settings
 #'
-#' @param data A data frame, one row per cell (or slice) and condition.
+#' @param data A data frame, one row per unit at the lowest level (and condition).
 #' @param settings Column settings: a path, a data frame, or the result of
 #'   \code{read_settings()}.
 #' @param labels Optional label renames (\code{read_labels()}), applied before
@@ -48,10 +48,14 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
   if (!is.null(labels) && !is.data.frame(labels)) labels <- read_labels(labels)
   if (!is.data.frame(data)) stop("data must be a data frame", call. = FALSE)
   f <- .new_findings()
-  level <- if (is.null(.col(s, "cell"))) "slice" else "cell"
+  lab <- function(r) { x <- s$label[s$role == r]; if (length(x)) x else NA_character_ }
+  levels <- list(top = lab("top"), middle = lab("middle"), bottom = lab("bottom"))
+  has_bottom <- !is.null(.col(s, "bottom"))
+  level <- if (has_bottom) levels$bottom else levels$middle
   out <- function(status, d = data, counts = NULL)
     structure(list(status = status, findings = f, counts = counts, level = level,
-                   data = d, settings = s, source = source, n_rows = nrow(data)),
+                   levels = levels, data = d, settings = s, source = source,
+                   n_rows = nrow(data)),
               class = "fireflies_check")
 
   # Declared columns present.
@@ -69,7 +73,7 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
   rows <- seq_len(nrow(data))
 
   # Label renames.
-  id_roles <- intersect(c("animal", "slice", "cell", "condition", "group"), s$role)
+  id_roles <- intersect(c("top", "middle", "bottom", "condition", "group"), s$role)
   for (r in id_roles) data[[.col(s, r)]] <- trimws(as.character(data[[.col(s, r)]]))
   if (!is.null(labels) && nrow(labels)) {
     for (i in seq_len(nrow(labels))) {
@@ -94,19 +98,28 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
     v <- data[[.col(s, r)]]
     blank <- which(is.na(v) | !nzchar(v))
     if (length(blank)) f <- .add(f, "ids", "warning", sprintf(
-      "Column '%s' (%s) is empty in %d row(s).", .col(s, r), r, length(blank)), blank)
+      "Column '%s' (%s) is empty in %d row(s).", .col(s, r),
+      if (r %in% .level_roles) lab(r) else r, length(blank)), blank)
   }
 
-  # Event counts.
+  # Event counts (optional). Without one, measures are not checked against events.
   ec_col <- .col(s, "event_count")
-  ec <- .as_num(data[[ec_col]])
-  bad_ec <- which(is.na(ec) | ec < 0 | ec != round(ec))
-  if (length(bad_ec)) f <- .add(f, "event counts", "warning", sprintf(
-    "Column '%s' (event count) is missing, negative or not a whole number in %d row(s).",
-    ec_col, length(bad_ec)), bad_ec)
-  ok_ec <- !is.na(ec) & ec >= 0 & ec == round(ec)
-  zero <- ok_ec & ec == 0
-  some <- ok_ec & ec > 0
+  if (!is.null(ec_col)) {
+    ec <- .as_num(data[[ec_col]])
+    bad_ec <- which(is.na(ec) | ec < 0 | ec != round(ec))
+    if (length(bad_ec)) f <- .add(f, "event counts", "warning", sprintf(
+      "Column '%s' (event count) is missing, negative or not a whole number in %d row(s).",
+      ec_col, length(bad_ec)), bad_ec)
+    ok_ec <- !is.na(ec) & ec >= 0 & ec == round(ec)
+    zero <- ok_ec & ec == 0
+    some <- ok_ec & ec > 0
+  } else {
+    zero <- some <- rep(FALSE, nrow(data))
+    ev <- s$column[s$role == "metric" & s$metric_type != "other"]
+    if (length(ev)) f <- .add(f, "event counts", "note", sprintf(
+      "No event count declared, so %s %s not checked against events.",
+      .fmt_vals(ev), if (length(ev) == 1) "is" else "are"))
+  }
 
   # Events and measures agree.
   for (i in which(s$role == "metric")) {
@@ -141,40 +154,46 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
   }
 
   # Nesting.
-  an <- data[[.col(s, "animal")]]; sl <- data[[.col(s, "slice")]]
+  L1 <- levels$top; L2 <- levels$middle; L3 <- levels$bottom
+  an <- data[[.col(s, "top")]]; sl <- data[[.col(s, "middle")]]
   slice_key <- paste(an, sl, sep = " / ")
   per_slice <- tapply(an, sl, function(x) length(unique(x)))
   multi <- names(per_slice)[per_slice > 1]
   if (length(multi)) f <- .add(f, "nesting", "note", sprintf(
-    "%d slice ID(s) appear under more than one animal: %s. Each is read as a different slice within its animal.",
-    length(multi), .fmt_vals(multi)), which(sl %in% multi))
+    "%d %s ID(s) appear under more than one %s: %s. Each is read as a different %s within its %s.",
+    length(multi), L2, L1, .fmt_vals(multi), L2, L1), which(sl %in% multi))
   gcol <- .col(s, "group")
   if (!is.null(gcol)) {
     per_an <- tapply(data[[gcol]], an, function(x) length(unique(x)))
     multi <- names(per_an)[per_an > 1]
     if (length(multi)) f <- .add(f, "nesting", "warning", sprintf(
-      "%d animal(s) appear in more than one group: %s.", length(multi), .fmt_vals(multi)),
+      "%d %s(s) appear in more than one group: %s.", length(multi), L1, .fmt_vals(multi)),
       which(an %in% multi))
   }
-  if (level == "cell") {
-    cl <- data[[.col(s, "cell")]]
+  if (has_bottom) {
+    cl <- data[[.col(s, "bottom")]]
     unit <- paste(slice_key, cl, sep = " / ")
     reused <- tapply(slice_key, cl, function(x) length(unique(x)))
     if (any(reused > 1)) f <- .add(f, "nesting", "note", sprintf(
-      "%d cell ID(s) repeat across slices; each is read as a different cell within its slice.",
-      sum(reused > 1)))
+      "%d %s ID(s) appear under more than one %s; each is read as a different %s within its %s.",
+      sum(reused > 1), L3, L2, L3, L2))
   } else unit <- slice_key
-  cond <- data[[.col(s, "condition")]]
+  ccol <- .col(s, "condition")
+  cond <- if (is.null(ccol)) rep("", nrow(data)) else data[[ccol]]
   ocol <- .col(s, "condition_order")
   scol <- .col(s, "series")
   key <- paste(unit, cond, if (is.null(ocol)) "" else data[[ocol]],
                if (is.null(scol)) "" else data[[scol]], sep = " | ")
   dup <- which(duplicated(key) | duplicated(key, fromLast = TRUE))
   if (length(dup)) f <- .add(f, "duplicates", "warning", sprintf(
-    "%d row(s) repeat the same %s and condition%s.", length(dup), level,
-    paste0(if (!is.null(ocol)) sprintf(" at the same '%s'", ocol) else "",
+    "%d row(s) repeat the same %s%s.", length(dup), level,
+    paste0(if (!is.null(ccol)) " and condition" else "",
+           if (!is.null(ocol)) sprintf(" at the same '%s'", ocol) else "",
            if (!is.null(scol)) sprintf(" in the same '%s'", scol) else "",
-           if (is.null(ocol)) paste0(". If a condition was applied more than once on purpose, ",
+           if (is.null(ccol)) paste0(". If each ", level, " is measured more than once on ",
+                                     "purpose, declare the column that tells the measurements ",
+                                     "apart as role 'condition'")
+           else if (is.null(ocol)) paste0(". If a condition was applied more than once on purpose, ",
                                      "declare the column that orders them as role 'condition_order'")
            else "",
            if (is.null(scol)) paste0(". If the file holds separate analyses (streams, ",
@@ -188,9 +207,11 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
   }
 
   # Conditions.
-  ref <- s$reference[s$role == "condition"]
+  ref <- if (is.null(ccol)) NA else s$reference[s$role == "condition"]
   lv <- unique(cond[!is.na(cond) & nzchar(cond)])
-  if (is.na(ref)) {
+  if (is.null(ccol)) {
+    # No conditions: nothing to compare against a reference.
+  } else if (is.na(ref)) {
     f <- .add(f, "conditions", "note",
               "No reference condition declared; before/after checks skipped.")
   } else if (!ref %in% lv) {
@@ -201,12 +222,12 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
     has_oth <- tapply(!is.na(cond) & nzchar(cond) & !(cond %in% ref), slice_key, any)
     no_ref <- names(has_ref)[!has_ref]
     if (length(no_ref)) f <- .add(f, "conditions", "warning", sprintf(
-      "%d slice(s) have no '%s' rows, so they cannot enter a before/after comparison: %s.",
-      length(no_ref), ref, .fmt_vals(no_ref)), which(slice_key %in% no_ref))
+      "%d %s(s) have no '%s' rows, so they cannot be compared with '%s': %s.",
+      length(no_ref), L2, ref, ref, .fmt_vals(no_ref)), which(slice_key %in% no_ref))
     only_ref <- names(has_oth)[!has_oth]
     if (length(only_ref) && length(lv) > 1) f <- .add(f, "conditions", "note", sprintf(
-      "%d slice(s) have only '%s' rows (baseline figures only): %s.",
-      length(only_ref), ref, .fmt_vals(only_ref)), which(slice_key %in% only_ref))
+      "%d %s(s) have only '%s' rows, so they enter no comparison: %s.",
+      length(only_ref), L2, ref, .fmt_vals(only_ref)), which(slice_key %in% only_ref))
   }
 
   # Labels that differ only in case or spacing.
@@ -223,14 +244,14 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
   # Counts.
   grp <- if (is.null(gcol)) rep("all", nrow(data)) else data[[gcol]]
   counts <- do.call(rbind, lapply(split(seq_len(nrow(data)), grp), function(ix) data.frame(
-    animals = length(unique(an[ix])), slices = length(unique(slice_key[ix])),
-    cells = if (level == "cell") length(unique(unit[ix])) else NA_integer_,
+    top = length(unique(an[ix])), middle = length(unique(slice_key[ix])),
+    bottom = if (has_bottom) length(unique(unit[ix])) else NA_integer_,
     rows = length(ix))))
   counts <- cbind(group = rownames(counts), counts); rownames(counts) <- NULL
-  few <- counts$group[counts$animals < 3]
+  few <- counts$group[counts$top < 3]
   if (length(few)) f <- .add(f, "counts", "note", sprintf(
-    "Group(s) with fewer than 3 animals: %s. Group-level statistics will be weak.",
-    .fmt_vals(few)))
+    "Group(s) where the %s count is below 3: %s. Group-level statistics will be weak.",
+    L1, .fmt_vals(few)))
 
   data$.unit <- unit
   status <- if (any(f$severity == "warning")) "warnings" else "ok"
@@ -258,7 +279,11 @@ format.fireflies_check <- function(x, max_rows = 8, ...) {
                        toupper(x$status), x$n_rows, x$level)
   lines <- head_line
   if (!is.null(x$counts)) {
-    lines <- c(lines, "", utils::capture.output(print(x$counts, row.names = FALSE)))
+    cn <- x$counts
+    lv <- unlist(x$levels)
+    if (all(is.na(cn$bottom))) cn$bottom <- NULL
+    names(cn) <- ifelse(names(cn) %in% names(lv), lv[names(cn)], names(cn))
+    lines <- c(lines, "", utils::capture.output(print(cn, row.names = FALSE)))
   }
   if (nrow(f)) {
     lines <- c(lines, "")

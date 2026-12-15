@@ -1,3 +1,21 @@
+# fireflies 0.2.0
+
+Any three-level nesting, not only calcium imaging.
+
+- The levels are now the roles `top`, `middle` and `bottom`, each named by its `label`
+  (racetrack, race, horse). Messages and counts use those names. The roles `animal`, `slice`
+  and `cell` still work and become the labels, so 0.1.0 settings files run unchanged.
+- `condition` and `event_count` are optional. Without an event count, measures are not
+  checked against events and a note says so; without conditions, each unit should appear
+  once per series.
+- The JSON report gains `levels` (each level's label). `counts` now has `top`, `middle` and
+  `bottom` in place of `animals`, `slices` and `cells`, and `level` is the lowest level's
+  label.
+- Some messages are reworded: a slice with no reference rows "cannot be compared with
+  'baseline'" rather than "cannot enter a before/after comparison".
+- New simulated example: horses in races at racetracks (`races.csv`,
+  `races-settings.csv`, `data-raw/simulate-races.R`).
+
 # fireflies 0.1.0
 
 First release.

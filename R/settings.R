@@ -2,9 +2,15 @@
 # measure is. Format: docs/input-format.md. Mistakes in the settings stop with a
 # message, because nothing useful can be checked against a wrong map.
 
-.roles_single   <- c("animal", "slice", "cell", "condition", "condition_order", "group",
+# Three nested levels: top (an animal, a school, a racetrack), middle (a slice, a
+# class, a race) and bottom (a cell, a pupil, a horse). The bottom level is
+# optional. The older names animal, slice and cell are still accepted for top,
+# middle and bottom, and become those levels' labels.
+.roles_single   <- c("top", "middle", "bottom", "condition", "condition_order", "group",
                      "series", "event_count")
-.roles_required <- c("animal", "slice", "condition", "event_count")
+.roles_required <- c("top", "middle")
+.role_alias     <- c(animal = "top", slice = "middle", cell = "bottom")
+.level_roles    <- c("top", "middle", "bottom")
 .metric_types   <- c("rate", "per_event_size", "per_event_spread", "other")
 .transforms     <- c("sqrt", "log10", "none")
 .default_transform <- c(rate = "sqrt", per_event_size = "log10",
@@ -24,11 +30,16 @@ validate_settings <- function(s, where = "settings") {
     if (!col %in% names(s)) s[[col]] <- NA_character_
   s[] <- lapply(s, function(x) { x <- trimws(as.character(x)); x[.blank(x)] <- NA; x })
   s <- s[!(is.na(s$role) & is.na(s$column)), , drop = FALSE]
+  s$role <- tolower(s$role)
 
-  bad_role <- setdiff(s$role, c(.roles_single, "metric"))
+  bad_role <- setdiff(s$role, c(.roles_single, names(.role_alias), "metric"))
   if (length(bad_role))
     fail("unknown role(s): ", paste(bad_role, collapse = ", "), ". Roles are: ",
-         paste(c(.roles_single, "metric"), collapse = ", "), ".")
+         paste(c(.roles_single, "metric"), collapse = ", "),
+         " (animal, slice and cell are accepted for top, middle and bottom).")
+  alias <- !is.na(s$role) & s$role %in% names(.role_alias)
+  level_label <- ifelse(alias, s$role, s$column)
+  s$role[alias] <- .role_alias[s$role[alias]]
   if (any(is.na(s$column))) fail("every row needs a column name (role '",
                                   s$role[is.na(s$column)][1], "' has none)")
   dup <- s$role[s$role != "metric" & duplicated(s$role)]
@@ -52,6 +63,8 @@ validate_settings <- function(s, where = "settings") {
   if (length(bad_x)) fail("unknown transform '", bad_x[1], "'. Transforms are: ",
                           paste(.transforms, collapse = ", "))
   s$label[m & is.na(s$label)] <- s$column[m & is.na(s$label)]
+  lv <- s$role %in% .level_roles & is.na(s$label)
+  s$label[lv] <- level_label[lv]
   rownames(s) <- NULL
   class(s) <- c("fireflies_settings", "data.frame")
   s

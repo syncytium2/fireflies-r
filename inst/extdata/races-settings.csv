@@ -1,0 +1,7 @@
+role,column,metric_type,transform,label,unit,reference
+top,track,,,racetrack,,
+middle,race,,,race,,
+bottom,horse,,,horse,,
+group,surface,,,,,
+metric,speed_m_s,other,none,speed,m/s,
+metric,finish_time_s,other,log10,finish time,s,

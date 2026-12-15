@@ -1,7 +1,7 @@
 role,column,metric_type,transform,label,unit,reference
-animal,mouse_id,,,,,
-slice,slice_id,,,,,
-cell,roi_id,,,,,
+top,mouse_id,,,animal,,
+middle,slice_id,,,slice,,
+bottom,roi_id,,,cell,,
 condition,treatment,,,,,baseline
 group,group_id,,,,,
 event_count,n_events,,,,,

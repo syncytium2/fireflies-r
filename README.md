@@ -2,39 +2,61 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25205043.svg)](https://doi.org/10.5281/zenodo.25205043)
 
-Checks for calcium-imaging event data recorded as cells within slices within animals.
+Checks for data nested three levels deep: cells in slices in animals, horses in races at
+racetracks, runners in age groups at events, pupils in classes in schools.
 
-Before an export is plotted or modeled, fireflies checks that it says what it should: that
-event counts and measures agree, that every cell sits in one slice and every slice in one
-animal, that no cell is listed twice, that each slice has a baseline, and that labels are
-consistent. It reports every problem with the rows involved and drops nothing. A small
-settings file maps your column names to roles, so nothing about one lab's exports is built in.
+Data like these have more rows than independent samples, and an export can go wrong in ways
+a spreadsheet hides. Before anything is plotted or modeled, fireflies checks that every unit
+sits in exactly one parent, that no unit is listed twice, that each unit has its reference
+condition, that labels are spelled consistently, and, for event data, that event counts and
+measures agree. It reports every problem with the rows involved and drops nothing. A small
+settings file maps your column names to the three levels and names them, so nothing about
+one field or lab is built in.
 
-Output on a copy of the bundled simulated data with three problems planted (line breaks
-added):
+Horse racing (simulated data, bundled as `races.csv`):
 
 ```
-$ fireflies check export.csv --settings settings.csv
-fireflies check of export.csv: WARNINGS (1328 rows, cell level)
+$ fireflies check races.csv --settings races-settings.csv --max-rows 3
+fireflies check of races.csv: OK (381 rows, horse level)
 
- group animals slices cells rows
-     A       4      6   133  266
-     B       3      6   160  320
-     C       6      7   201  376
-     D       7      7   183  366
+ group racetrack race horse rows
+  dirt         4   20   180  180
+  turf         4   21   201  201
 
-WARNING events vs measures: 'amp_median' (per_event_size) should be missing when there
-        are no events and above 0 when there are; 3 row(s) disagree with 'n_events'.
-        [rows 3, 4, 8]
-WARNING conditions: 1 slice(s) have no 'baseline' rows, so they cannot enter a
-        before/after comparison: 'C-m03 / C-s03'. [rows 693, 694, ... 26 in all]
-WARNING labels: Column 'treatment' has labels that differ only in case or spacing:
-        'drug', 'Drug'. They are kept apart. [rows 36, 37, ... 677 in all]
+NOTE    nesting: 6 race ID(s) appear under more than one racetrack: 'R1', 'R2', 'R3',
+        'R4', 'R5', 'R6'. Each is read as a different race within its racetrack.
+        [rows 1, 2, 3, ... 381 in all]
+NOTE    nesting: 12 horse ID(s) appear under more than one race; each is read as a
+        different horse within its race.
 
 Rows are numbered from 1 after the header. No rows were dropped.
 ```
 
-Front page, with example figures on simulated data: https://fireflies.tonydefazio.com
+Calcium imaging, on a copy of the bundled simulated data with three problems planted:
+
+```
+$ fireflies check export.csv --settings settings.csv --max-rows 3
+fireflies check of export.csv: WARNINGS (1328 rows, cell level)
+
+ group animal slice cell rows
+     A      4     6  133  266
+     B      3     6  160  320
+     C      6     7  201  376
+     D      7     7  183  366
+
+WARNING events vs measures: 'amp_median' (per_event_size) should be missing when there
+        are no events and above 0 when there are; 3 row(s) disagree with 'n_events'.
+        [rows 3, 4, 8]
+WARNING conditions: 1 slice(s) have no 'baseline' rows, so they cannot be compared with
+        'baseline': 'C-m03 / C-s03'. [rows 693, 694, 695, ... 26 in all]
+WARNING labels: Column 'treatment' has labels that differ only in case or spacing:
+        'drug', 'Drug'. They are kept apart. [rows 36, 37, 38, ... 677 in all]
+
+Rows are numbered from 1 after the header. No rows were dropped.
+```
+
+Line breaks are added in both. Front page, with example figures on simulated data:
+https://fireflies.tonydefazio.com
 
 ## Install
 
@@ -58,8 +80,9 @@ res$findings      # one row per finding, with the rows involved
 Try it on the bundled simulated data:
 
 ```r
-check_export_file(system.file("extdata", "demo.csv", package = "fireflies"),
-                  example_settings())
+ex <- function(f) system.file("extdata", f, package = "fireflies")
+check_export_file(ex("races.csv"), ex("races-settings.csv"))
+check_export_file(ex("demo.csv"), example_settings())
 ```
 
 ## Use from a shell, or from a coding agent
@@ -77,23 +100,27 @@ settings error. `fireflies help check` describes the JSON fields. For coding age
 
 ## The settings file
 
-One row per column role: `animal`, `slice`, `condition` and `event_count` are required;
-`cell`, `group`, `condition_order` and `series` are optional; one `metric` row per measure,
-typed `rate`, `per_event_size`, `per_event_spread` or `other`. The type says how a measure
-relates to the event count: a rate is 0 when there are no events, an amplitude is missing.
-Full format and the list of checks: [docs/input-format.md](docs/input-format.md).
+One row per column role. `top` and `middle` are required; `bottom` is optional, for a third
+level. Each level row can carry a `label` (`racetrack`, `race`, `horse`) that the report uses.
+Also optional: `condition` (repeated measurements of a unit, with a `reference` such as
+`baseline`), `condition_order`, `series`, `group` and `event_count`. Give one `metric` row per
+measure, typed `rate`, `per_event_size`, `per_event_spread` or `other`; for event data the type
+says how a measure relates to the event count (a rate is 0 when there are no events, an
+amplitude is missing). The older role names `animal`, `slice` and `cell` still work. Full
+format and the list of checks: [docs/input-format.md](docs/input-format.md).
 
 ## Status
 
-Version 0.1.0 checks exports. Planned: the figures (every cell, every slice and every group
-on one figure) and mixed models that treat slices and animals, not cells, as the sampled
-units, as `fireflies plot` and `fireflies stats`; and a browser version that loads the same
-package. [`spikes/webr-kr/`](spikes/webr-kr/) shows the planned models (`afex` with
-Kenward-Roger degrees of freedom) running in webR, R compiled to WebAssembly, so the browser
-version can keep your data on your machine. Changes: [NEWS.md](NEWS.md).
+Version 0.2.0 checks exports. Planned: figures that show every unit, every parent and every
+group on one figure, and mixed models that treat the upper levels, not the individual rows,
+as the sampled units, as `fireflies plot` and `fireflies stats`; and a browser version that
+loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) shows the planned models
+(`afex` with Kenward-Roger degrees of freedom) running in webR, R compiled to WebAssembly, so
+the browser version can keep your data on your machine. Changes: [NEWS.md](NEWS.md).
 
 All data in this repository are simulated: `inst/extdata/demo.csv` is made by
-[`data-raw/simulate-demo.R`](data-raw/simulate-demo.R) from hand-picked values.
+[`data-raw/simulate-demo.R`](data-raw/simulate-demo.R) and `inst/extdata/races.csv` by
+[`data-raw/simulate-races.R`](data-raw/simulate-races.R).
 
 ## Citing
 

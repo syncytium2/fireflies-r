@@ -3,7 +3,7 @@
 \alias{check_export_file}
 \alias{print.fireflies_check}
 \alias{format.fireflies_check}
-\title{Check an export of event summaries}
+\title{Check an export of three-level nested data}
 \description{
 Checks an export against its column settings and reports every problem. No
 row is dropped: the checks warn, and the data come back whole.
@@ -15,7 +15,8 @@ check_export_file(path, settings, labels = NULL)
 \method{format}{fireflies_check}(x, max_rows = 8, ...)
 }
 \arguments{
-\item{data}{A data frame, one row per cell (or slice) and condition.}
+\item{data}{A data frame, one row per unit at the lowest level (and condition,
+if declared).}
 \item{path}{Path to the export CSV.}
 \item{settings}{A settings CSV path, data frame, or \code{read_settings()} result.}
 \item{labels}{Optional label renames, applied before checking.}
@@ -25,12 +26,15 @@ check_export_file(path, settings, labels = NULL)
 \item{...}{Passed on.}
 }
 \details{
-Checks: declared columns present; empty IDs; event counts are whole numbers of
-0 or more; each measure agrees with the event count according to its type;
-values a chosen axis cannot show; nesting (slice IDs reused across animals,
-animals in more than one group, cell IDs reused across slices); duplicate rows
-for one cell and condition (within one \code{condition_order} and \code{series}, if declared); slices without the reference condition; labels
-that differ only in case or spacing; groups with fewer than 3 animals.
+Checks: declared columns present; empty IDs; if an event count is declared,
+event counts are whole numbers of 0 or more and each measure agrees with the
+event count according to its type; values a chosen axis cannot show; nesting
+(middle-level IDs reused across top-level units, top-level units in more than
+one group, bottom-level IDs reused across middle-level units); duplicate rows
+for one unit (within one condition, \code{condition_order} and \code{series},
+where declared); middle-level units without the reference condition; labels
+that differ only in case or spacing; groups with fewer than 3 top-level units.
+Messages name the levels by their labels.
 
 Severity \code{error} means the export cannot be read as declared (status
 \code{"refused"}). \code{warning} marks rows the figures or models would
@@ -39,13 +43,14 @@ mishandle. \code{note} is information.
 \value{
 A list of class \code{fireflies_check}: \code{status} (\code{"ok"},
 \code{"warnings"} or \code{"refused"}), \code{findings} (one row per finding,
-with the row numbers involved), \code{counts} (animals, slices, cells and rows
-per group), \code{level} (\code{"cell"} or \code{"slice"}) and \code{data} (all
-rows, renames applied, plus \code{.unit}, a nested unit ID).
+with the row numbers involved), \code{counts} (distinct units at the
+\code{top}, \code{middle} and \code{bottom} levels, and rows, per group),
+\code{levels} (each level's label), \code{level} (the lowest level's label) and
+\code{data} (all rows, renames applied, plus \code{.unit}, a nested unit ID).
 }
 \examples{
-res <- check_export_file(
-  system.file("extdata", "demo.csv", package = "fireflies"),
-  example_settings())
+ex <- function(f) system.file("extdata", f, package = "fireflies")
+check_export_file(ex("races.csv"), ex("races-settings.csv"))
+res <- check_export_file(ex("demo.csv"), example_settings())
 res
 }

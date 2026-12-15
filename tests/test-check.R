@@ -30,7 +30,7 @@ check("print runs", length(capture.output(print(r))) > 5)
 # Settings mistakes stop with a message naming the problem.
 bad <- as.data.frame(s)
 check("missing required role stops",
-      inherits(try(read_settings(bad[bad$role != "animal", ]), silent = TRUE), "try-error"))
+      inherits(try(read_settings(bad[bad$role != "top", ]), silent = TRUE), "try-error"))
 b2 <- bad; b2$metric_type[b2$column == "freq"] <- "speed"
 e <- try(read_settings(b2), silent = TRUE)
 check("unknown metric type stops and names it", grepl("speed", e))
@@ -79,7 +79,7 @@ check("animal in two groups flagged", has(r, "nesting", "warning", "more than on
 d <- demo; d$roi_id <- sub("^.*-(r[0-9]+)$", "\\1", d$roi_id)
 r <- check_export(d, s)
 check("cell IDs reused across slices are nested, not merged",
-      has(r, "nesting", "note", "repeat across slices") && r$status == "ok" &&
+      has(r, "nesting", "note", "more than one slice;") && r$status == "ok" &&
       length(unique(r$data$.unit)) == length(unique(demo$roi_id)))
 d <- demo; d$slice_id <- sub("^.*-(s[0-9]+)$", "\\1", d$slice_id)
 r <- check_export(d, s)
@@ -132,10 +132,10 @@ check("rename applied before checking", r$status == "ok" && has(r, "labels", "no
 # Slice-level data (no cell role).
 sl <- aggregate(cbind(n_events, freq) ~ group_id + mouse_id + slice_id + treatment, demo, sum)
 s_sl <- as.data.frame(s)
-s_sl <- s_sl[!(s_sl$role == "cell" | s_sl$column %in% c("amp_median", "width_median")), ]
+s_sl <- s_sl[!(s_sl$role == "bottom" | s_sl$column %in% c("amp_median", "width_median")), ]
 r <- check_export(sl, read_settings(s_sl))
 check("slice-level data checked at slice level", r$level == "slice" && r$status == "ok" &&
-      all(is.na(r$counts$cells)))
+      all(is.na(r$counts$bottom)))
 
 # Small groups.
 d <- demo[demo$group_id != "A" | demo$mouse_id %in% unique(demo$mouse_id[demo$group_id == "A"])[1:2], ]
@@ -146,5 +146,33 @@ check("group with under 3 animals noted", has(r, "counts", "note", "'A'"))
 r <- check_export_file(system.file("extdata", "demo.csv", package = "fireflies"),
                        system.file("extdata", "columns-example.csv", package = "fireflies"))
 check("file entry point", r$status == "ok" && r$source == "demo.csv")
+
+# Any three-level nesting: horses in races at racetracks, with neither
+# conditions nor event counts.
+rs <- system.file("extdata", "races-settings.csv", package = "fireflies")
+races <- read.csv(system.file("extdata", "races.csv", package = "fireflies"),
+                  stringsAsFactors = FALSE)
+r <- check_export(races, rs)
+check("race data pass with no warnings", r$status == "ok" && nrow(r$data) == nrow(races))
+check("levels take their labels", r$level == "horse" &&
+      identical(unlist(r$levels), c(top = "racetrack", middle = "race", bottom = "horse")))
+check("messages use the labels", has(r, "nesting", "note", "more than one racetrack"))
+check("printed counts use the labels",
+      any(grepl("racetrack +race +horse +rows", capture.output(print(r)))))
+d <- rbind(races, races[10, ])
+r <- check_export(d, rs)
+check("duplicate horse without conditions flagged, pointing at role 'condition'",
+      has(r, "duplicates", "warning", "same horse\\. .*role 'condition'"))
+d <- races; d$speed_m_s[3] <- "fast"
+check("non-numeric measure flagged without an event count",
+      has(check_export(d, rs), "measures", "warning", "speed_m_s"))
+s_old <- as.data.frame(read_settings(rs)); s_old$role[s_old$role == "top"] <- "animal"
+s_old$label[s_old$role == "animal"] <- NA
+check("old role names still accepted, labeled by name",
+      check_export(races, read_settings(s_old))$levels$top == "animal")
+s_ne <- as.data.frame(s); s_ne <- s_ne[s_ne$role != "event_count", ]
+r <- check_export(demo, read_settings(s_ne))
+check("no event count: a note, not a failure",
+      r$status == "ok" && has(r, "event counts", "note", "not checked against events"))
 
 cat(sprintf("\n%d checks passed\n", n_pass))

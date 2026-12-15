@@ -7,7 +7,8 @@
 
 .cli_help <- list(
   main = c(
-    "fireflies: check, plot and model event data from cells nested in slices and animals.",
+    "fireflies: check data nested three levels deep (cells in slices in animals, horses",
+    "in races at racetracks, pupils in classes in schools) before plotting or modeling.",
     "",
     "Usage: fireflies <command> [options]",
     "",
@@ -36,16 +37,19 @@
     "                    JSON; 0 lists all). Each finding's n is always the full count.",
     "",
     "JSON fields: fireflies_version, command, source, status (ok | warnings | refused),",
-    "level (cell | slice), n_rows, counts[] (group, animals, slices, cells, rows),",
+    "level (label of the lowest level), levels {top, middle, bottom} (labels), n_rows,",
+    "counts[] (group, top, middle, bottom, rows: distinct units per group),",
     "findings[] (check, severity: error | warning | note, message, n, rows[],",
     "rows_truncated)."),
   `settings-template` = c(
     "Usage: fireflies settings-template [--out FILE]",
     "",
     "Writes an example column settings CSV to FILE, or to standard output. Edit the",
-    "column names to match your export. Roles: animal, slice, condition, event_count",
-    "(required); cell, group, condition_order, series (optional); one metric row per",
-    "measure, with metric_type rate | per_event_size | per_event_spread | other.")
+    "column names to match your export. Roles: top, middle (required); bottom,",
+    "condition, condition_order, group, series, event_count (optional); one metric row",
+    "per measure, with metric_type rate | per_event_size | per_event_spread | other.",
+    "The label column names each level in messages (e.g. racetrack, race, horse).",
+    "animal, slice and cell are accepted for top, middle and bottom.")
 )
 
 .say <- function(lines, con = stdout()) writeLines(lines, con)
@@ -81,7 +85,7 @@
   out <- list(
     fireflies_version = as.character(utils::packageVersion("fireflies")),
     command = "check", source = res$source, status = res$status, level = res$level,
-    n_rows = res$n_rows,
+    levels = res$levels, n_rows = res$n_rows,
     counts = if (is.null(res$counts)) I(list()) else res$counts,
     findings = if (length(findings)) findings else I(list()))
   jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", na = "null", digits = NA,

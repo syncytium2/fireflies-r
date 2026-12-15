@@ -1,8 +1,9 @@
-# fireflies input format (version 0.1.0)
+# fireflies input format (version 0.2.0)
 
-fireflies reads one table of event summaries: one row per **cell × condition**, with cells
-nested in slices and slices nested in animals. A second small file, the **column settings**,
-tells fireflies which column is which. Nothing about your lab is built in.
+fireflies reads one table in which each row is a unit nested three levels deep: cells in
+slices in animals, horses in races at racetracks, pupils in classes in schools, patients in
+wards in hospitals. A second small file, the **column settings**, tells fireflies which column
+is which and what to call each level. Nothing about any one field or lab is built in.
 
 The checker (`check_export()`, `fireflies check`) implements everything on this page. Figures
 and models will read the same format.
@@ -13,22 +14,29 @@ Any column names. The settings file maps them to these roles:
 
 | role | required | meaning |
 |---|---|---|
-| `animal` | yes | animal ID |
-| `slice` | yes | slice (or field of view) ID; each slice belongs to one animal |
-| `cell` | no | cell / ROI ID; leave out for slice-level data (one row per slice × condition) |
-| `condition` | yes | e.g. baseline, drug; `reference` names the comparison level |
-| `condition_order` | no | position of the condition in the recording, when one condition is applied more than once (wash-in, wash-out, re-application) |
+| `top` | yes | the outermost level: animal, racetrack, school |
+| `middle` | yes | the level inside it: slice, race, class; each belongs to one `top` |
+| `bottom` | no | the innermost level: cell, horse, pupil; leave it out for two-level data |
+| `condition` | no | repeated measurements of the same unit (baseline and drug, before and after); `reference` names the comparison level |
+| `condition_order` | no | position of the condition, when one condition is applied more than once (wash-in, wash-out, re-application) |
 | `series` | no | separates independent analyses kept in one file (detector, stream, run); rows in different series are never compared or pooled |
-| `group` | no | between-animal group (genotype, sex, treatment arm, ...) |
-| `event_count` | yes | number of events detected for that row |
+| `group` | no | a grouping of `top` units (genotype, sex, track surface, school district) |
+| `event_count` | no | number of events counted for that row, when the measures are built from events |
 | `metric` | at least one | a value to plot and test; one settings row per metric |
 
-Cell IDs need only be unique within a slice; fireflies builds a nested ID itself.
+The older role names `animal`, `slice` and `cell` are still accepted for `top`, `middle` and
+`bottom`.
+
+IDs need only be unique within their parent: race `R1` at two racetracks is two races. fireflies
+builds a nested ID itself.
 
 ## The column settings (CSV)
 
-Columns: `role, column, metric_type, transform, label, unit, reference`. Example:
-[`inst/extdata/columns-example.csv`](../inst/extdata/columns-example.csv).
+Columns: `role, column, metric_type, transform, label, unit, reference`. On the three level
+rows, `label` is the word used in messages and counts (`racetrack`, `race`, `horse`); without
+one, the column name is used. Examples:
+[`columns-example.csv`](../inst/extdata/columns-example.csv) (calcium imaging) and
+[`races-settings.csv`](../inst/extdata/races-settings.csv) (horse racing).
 
 `metric_type` says how a metric relates to the event count. It drives both the checks and the
 default axis:
@@ -39,6 +47,10 @@ default axis:
 | `per_event_size` | must be missing | must be present, > 0 | no | `log10` |
 | `per_event_spread` | must be missing | must be present, >= 0 | yes | `sqrt` |
 | `other` | not checked | not checked | yes | none |
+
+Without an `event_count`, these rules are not checked and a note says so; the axis checks
+still apply. Use `other` for measures not built from events, such as a finish time or a test
+score.
 
 `per_event_spread` is for values like the onset spread of a synchronous event, where 0 is a
 real, maximal result; a log axis would drop exactly those rows.
@@ -56,24 +68,25 @@ figures or models would mishandle, or a sign of a broken export) or a `note`.
 | check | severity | what it looks for |
 |---|---|---|
 | columns | error | a declared column is not in the file; lists the columns found |
-| ids | warning | empty animal, slice, cell, condition or group IDs |
+| ids | warning | empty IDs at any level, or empty condition or group labels |
 | event counts | warning | event count missing, negative or not a whole number |
+| event counts | note | no event count declared, so event-based measures are not checked against one |
 | measures | warning | text that is not a number in a measure column |
 | events vs measures | warning | a measure that disagrees with the event count, per `metric_type` |
 | axis | warning | values the chosen transform cannot show (0 or below on `log10`) |
-| nesting | warning | an animal in more than one group |
-| nesting | note | slice IDs reused across animals, or cell IDs reused across slices; each is read within its parent |
-| duplicates | warning | the same cell (or slice) and condition more than once, at the same `condition_order` and in the same `series` if declared |
+| nesting | warning | a `top` unit in more than one group |
+| nesting | note | `middle` IDs reused across `top` units, or `bottom` IDs reused across `middle` units; each is read within its parent |
+| duplicates | warning | the same unit more than once, in the same condition, `condition_order` and `series` where those are declared |
 | series | note | how many series the file holds |
-| conditions | warning | the reference condition is absent, or a slice has no reference rows (it cannot enter a before/after comparison) |
-| conditions | note | slices with only reference rows; no reference declared |
+| conditions | warning | the reference condition is absent, or a `middle` unit has no reference rows (it cannot be compared with the reference) |
+| conditions | note | `middle` units with only reference rows; no reference declared |
 | labels | warning | condition or group labels that differ only in case or spacing (`Drug`, `drug `) |
 | labels | note | renames applied from the labels file |
-| counts | note | a group with fewer than 3 animals |
+| counts | note | a group with fewer than 3 `top` units |
 
-The report also counts animals, slices, cells and rows per group.
+The report also counts the units at each level, and the rows, per group.
 
 ## Not fireflies' job
 
-Recording windows, timing, which cells or slices to keep, dead-cell rejection: decide those
-before export. fireflies plots what it receives.
+Recording windows, timing, which units to keep, rejecting bad units: decide those before
+export. fireflies checks what it receives.

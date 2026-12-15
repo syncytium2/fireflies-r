@@ -34,7 +34,7 @@ check("clean export: exit 0, text report", r$status == 0 && any(grepl("OK", r$ou
 r <- run("check", csv, "--settings", set, "--json")
 j <- jsonlite::fromJSON(paste(r$out, collapse = "\n"), simplifyVector = FALSE)
 check("JSON parses with the documented fields",
-      all(c("fireflies_version", "command", "source", "status", "level", "n_rows",
+      all(c("fireflies_version", "command", "source", "status", "level", "levels", "n_rows",
             "counts", "findings") %in% names(j)))
 check("JSON: status ok, 1354 rows, 4 groups",
       j$status == "ok" && j$n_rows == 1354 && length(j$counts) == 4 && length(j$findings) == 0)
