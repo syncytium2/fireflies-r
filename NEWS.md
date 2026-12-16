@@ -1,5 +1,19 @@
 # fireflies (development version)
 
+Statistics.
+
+- `fit_nested()` fits a linear mixed model to one measure (`afex::mixed`, Kenward-Roger df,
+  sum-to-zero contrasts), with fixed and random effects written in level words: default
+  `group * condition + (1 + condition | middle)`. Rows whose transformed value is missing
+  (an amplitude with no events) are left out of the fit and listed, not dropped from the
+  data. `posthoc()` gives Bonferroni-adjusted pairwise contrasts, pooled or within group, on
+  the model scale, with ratios of geometric means for log10 fits.
+- The defaults reproduce Amanda Gibson's pairs5 analysis (AGG_pairs5 at 0be93c7). On those
+  data, 48 models (two thresholds, FAST and SLOW, both pairs, slope and intercept-only
+  random effects, frequency, amplitude and width) agree with hers in every F test, df,
+  p-value and contrast to within 2e-5 (relative).
+- New imports: afex, emmeans.
+
 Figures.
 
 - `plot_before_after()` draws every level on one figure, one panel per group: bottom-level
