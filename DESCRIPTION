@@ -1,9 +1,12 @@
 Package: fireflies
 Title: Check Data Nested Three Levels Deep Before Plotting or Modeling
 Version: 0.2.0.9000
-Authors@R: person("Richard", "DeFazio", role = c("aut", "cre", "cph"),
-    email = "36701757+syncytium2@users.noreply.github.com",
-    comment = c(ORCID = "0000-0001-7302-7528"))
+Authors@R: c(
+    person("Richard", "DeFazio", role = c("aut", "cre", "cph"),
+           email = "36701757+syncytium2@users.noreply.github.com",
+           comment = c(ORCID = "0000-0001-7302-7528")),
+    person("Amanda", "Gibson", role = "ctb",
+           comment = "statistical design of the nested mixed models"))
 Description: Checks exports of data nested three levels deep, such as cells
     within brain slices within animals, horses within races at racetracks or
     pupils within classes within schools, before they are plotted or modeled.
