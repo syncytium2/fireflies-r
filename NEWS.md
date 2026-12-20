@@ -37,7 +37,9 @@ Statistics.
   (an amplitude with no events) are left out of the fit and listed, not dropped from the
   data. `posthoc()` gives Bonferroni-adjusted pairwise contrasts, pooled or within group, on
   the model scale, with ratios of geometric means for log10 fits.
-- New imports: afex, emmeans.
+- Models are fitted with lme4's `bobyqa` optimizer. The default optimizer stopped short on the
+  bundled amplitude data and reported a convergence failure that `bobyqa` does not.
+- New imports: afex, emmeans, lme4.
 
 Figures.
 

@@ -14,7 +14,7 @@ Rscript -e 'fireflies::install_cli()'   # writes ~/.local/bin/fireflies; that fo
 ```
 
 This installs the development version, which this page describes. It needs R 4.1 or later and
-also installs jsonlite, ggplot2, ggbeeswarm, scales, afex and emmeans. The only release, 0.1.0,
+also installs jsonlite, ggplot2, ggbeeswarm, scales, afex, emmeans and lme4. The only release, 0.1.0,
 checks calcium-imaging data only and requires the roles `animal`, `slice`, `condition` and
 `event_count`.
 

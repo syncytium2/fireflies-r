@@ -26,7 +26,8 @@ d$treatment <- factor(d$treatment, levels = c("drug", "baseline")); d$group_id <
 d$roi <- factor(paste(d$slice, d$roi_id)); d$mouse_id <- factor(d$mouse_id)
 ref <- suppressMessages(afex::mixed(sqrt(freq) ~ group_id * treatment + (1 | mouse_id) +
                                       (1 + treatment | slice) + (1 | roi),
-                                    data = d, method = "KR", progress = FALSE))
+                                    data = d, method = "KR", progress = FALSE,
+                                    control = lme4::lmerControl(optimizer = "bobyqa")))
 check("matches afex::mixed fitted directly",
       isTRUE(all.equal(fit$anova$F, ref$anova_table$F, tolerance = 1e-5)))
 
@@ -39,6 +40,7 @@ check("within each group, and within each condition: 4 + 2 x 6 rows", nrow(ph2) 
 amp <- suppressMessages(fit_nested(demo, s, "amp_median"))
 check("amplitude: rows without events are left out, and counted",
       length(amp$excluded) == sum(is.na(demo$amp_median)))
+check("amplitude: the default model converges", !length(amp$messages))
 pa <- posthoc(amp)
 check("log10 fit gives ratios", isTRUE(all.equal(pa$ratio, 10^pa$estimate)))
 

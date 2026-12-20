@@ -59,6 +59,8 @@ log10 fit, \code{ratio} and its limits are 10 to the estimate and its limits:
 a ratio of geometric means. A square-root contrast has no such
 back-transformation and is reported on the square-root scale.
 
+Models are fitted with the \code{bobyqa} optimizer of lme4.
+
 The default random effects follow the nesting. Slices from one animal are not
 independent, and neither are two measurements of one cell, so each level has an
 intercept; the condition effect may differ between middle-level units. A term is

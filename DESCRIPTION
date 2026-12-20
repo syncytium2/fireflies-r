@@ -23,6 +23,6 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Language: en-US
 Depends: R (>= 4.1)
-Imports: utils, stats, grid, jsonlite, ggplot2 (>= 3.5.0), ggbeeswarm, scales, afex, emmeans
+Imports: utils, stats, grid, jsonlite, ggplot2 (>= 3.5.0), ggbeeswarm, scales, afex, emmeans, lme4
 URL: https://github.com/syncytium2/fireflies-r, https://fireflies.tonydefazio.com
 BugReports: https://github.com/syncytium2/fireflies-r/issues

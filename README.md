@@ -76,7 +76,7 @@ remotes::install_github("syncytium2/fireflies-r")
 ```
 
 This installs the development version, which this page describes. Requires R 4.1 or later; also
-installs jsonlite, ggplot2, ggbeeswarm, scales, afex and emmeans.
+installs jsonlite, ggplot2, ggbeeswarm, scales, afex, emmeans and lme4.
 
 The only release, 0.1.0, checks calcium-imaging data only and requires the roles `animal`,
 `slice`, `condition` and `event_count`. To install it:

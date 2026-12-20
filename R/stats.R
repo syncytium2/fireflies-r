@@ -114,7 +114,9 @@ fit_nested <- function(data, settings = NULL, measure, compare = NULL,
   old <- options(contrasts = c("contr.sum", "contr.poly")); on.exit(options(old))
   msgs <- sm$notes
   fit <- withCallingHandlers(
-    tryCatch(afex::mixed(f, data = md, method = "KR", progress = FALSE),
+    tryCatch(afex::mixed(f, data = md, method = "KR", progress = FALSE,
+                         # lme4's default optimizer can stop short on nested models.
+                         control = lme4::lmerControl(optimizer = "bobyqa")),
              error = function(e) .ff_stop("the model ", .ff_deparse(f), " could not be fitted: ",
                                           conditionMessage(e))),
     warning = function(w) { msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning") },
