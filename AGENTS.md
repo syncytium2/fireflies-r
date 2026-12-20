@@ -1,10 +1,10 @@
 # fireflies for coding agents
 
 fireflies checks data nested three levels deep: cells in slices in animals, horses in races
-at racetracks, pupils in classes in schools. Today it has one working command, `check`. `plot`
-and `stats` are planned as commands and answer "not available yet" (exit 64). In R, the
-development version has `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`;
-they are not in a release and may change.
+at racetracks, pupils in classes in schools. It then draws the data and fits mixed models.
+Commands: `check`, `stats` and `plot`. `stats` runs `fit_nested()` and `posthoc()`; `plot` runs
+`plot_before_after()` or `plot_levels()`. Those two commands and four functions are in the
+development version, not in a release, and may change.
 
 ## Install
 
@@ -14,7 +14,7 @@ Rscript -e 'fireflies::install_cli()'   # writes ~/.local/bin/fireflies; that fo
 ```
 
 This installs the development version, which this page describes. It needs R 4.1 or later and
-also installs jsonlite, ggplot2, ggbeeswarm, scales, afex and emmeans. The only release, 0.1.0,
+also installs jsonlite, ggplot2, ggbeeswarm, scales, afex, emmeans and lme4. The only release, 0.1.0,
 checks calcium-imaging data only and requires the roles `animal`, `slice`, `condition` and
 `event_count`.
 
@@ -38,13 +38,26 @@ returns the same exit status.
    `inst/extdata/races-settings.csv` (horse racing). Full format:
    [docs/input-format.md](docs/input-format.md).
 3. Run `fireflies check export.csv --settings settings.csv --json` and branch on the exit code.
+4. Model or draw one measure. Both commands run the checks again first:
+
+```sh
+fireflies stats export.csv --settings settings.csv --measure freq --json
+fireflies plot export.csv --settings settings.csv --measure freq --out freq.pdf --json
+```
+
+   `--compare a,b` picks conditions, in recording order. `--series x` is required when the file
+   holds several series. `plot` writes .pdf or .png and never overwrites; `--condition a` draws
+   one condition. `fireflies help stats` and `fireflies help plot` list every option.
 
 | exit | meaning | what to do |
 |---|---|---|
 | 0 | no warnings | proceed |
-| 1 | warnings; the report is complete | read `findings`; show them to the person; do not edit their data to silence them |
+| 1 | warnings from the checks, or messages from the model or figure; the output is complete | read `findings` and `messages`; show them to the person; do not edit their data to silence them |
 | 2 | refused: a declared column is not in the file | fix the settings (column names), not the data |
-| 64 | usage or settings error; message on stderr | fix the command or the settings file |
+| 64 | usage, settings or model error; message on stderr | fix the command or the settings file |
+| 70 | internal error; message on stderr | report it as a bug; do not read it as a result |
+
+Judge success by the exit code. stderr can hold package start-up lines on a good run.
 
 ## JSON report (stdout, with `--json`)
 
@@ -65,8 +78,31 @@ returns the same exit status.
 - `levels` gives the label of each level; `level` is the label of the lowest one. `counts`
   holds distinct units per group at each level; `bottom` is `null` for two-level data.
 
+`stats` adds `measure`, `series`, `transform`, `conditions`, `groups`, `formula`, `method`, `n`
+(rows and units per level), `excluded` (`n` and `rows` not in the model because the value or a
+label is missing), `anova` (`term`, `num_df`, `den_df`, `F`, `p`), `contrasts` and `messages`.
+Each entry of `contrasts` is one family: `by` is `condition` (groups pooled), `group_condition`
+(within each group and within each condition; `within` says which) or `group` (no conditions).
+Its `rows` hold `contrast`, `estimate`, `SE`, `lower`, `upper`, `df`, `t` and `p`, adjusted within
+that family by `adjust`, on the `scale` of the transform; log10 rows add `ratio` and its limits.
+
+`plot` adds `measure`, `series`, `plot` (`before_after` or `levels`), `out`, `width`, `height`,
+`conditions`, `groups`, `axis`, `above_axis` and `below_axis` (values beyond the axis) and
+`messages`.
+
 ## Rules
 
+- Empty units (a cell or a whole slice with no events, or no value) come back as `empty units`
+  warnings. Show them to the person and ask whether to keep them. Pass `--accept-empty` only after
+  they say to keep them; if they want them out, they remove the rows from the export.
+- `stats` reports every contrast family and chooses none. Do not pick the one with the smaller p;
+  ask the person which comparison was planned.
+- A "singular fit" message means the data do not support all the random effects asked for. Report
+  it; do not change `--random` to make it go away. The bundled `demo.csv` gives one for
+  `width_median`. A "failed to converge" message means the results should not be relied on; say so,
+  and let the person choose a simpler model.
+- Without conditions, `stats` compares groups across `top` units: `group + (1 | top) +
+  (1 | middle)`. Do not drop `(1 | top)`; each `middle` unit would then count as a replicate.
 - fireflies never drops rows. Report findings; leave choices about the data to the person.
 - Do not decide recording windows, timing, or which units to keep from the data. Those are
   made before export.

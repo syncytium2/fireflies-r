@@ -5,8 +5,7 @@ Authors@R: c(
     person("Richard", "DeFazio", role = c("aut", "cre", "cph"),
            email = "36701757+syncytium2@users.noreply.github.com",
            comment = c(ORCID = "0000-0001-7302-7528")),
-    person("Amanda", "Gibson", role = "ctb",
-           comment = "statistical design of the nested mixed models"))
+    person("Amanda", "Gibson", role = "ctb"))
 Description: Checks exports of data nested three levels deep, such as cells
     within brain slices within animals, horses within races at racetracks or
     pupils within classes within schools, before they are plotted or modeled.
@@ -24,6 +23,6 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Language: en-US
 Depends: R (>= 4.1)
-Imports: utils, stats, grid, jsonlite, ggplot2 (>= 3.5.0), ggbeeswarm, scales, afex, emmeans
+Imports: utils, stats, grid, jsonlite, ggplot2 (>= 3.5.0), ggbeeswarm, scales, afex, emmeans, lme4
 URL: https://github.com/syncytium2/fireflies-r, https://fireflies.tonydefazio.com
 BugReports: https://github.com/syncytium2/fireflies-r/issues

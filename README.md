@@ -4,7 +4,7 @@
 
 Checks for data nested three levels deep: cells in slices in animals, horses in races at
 racetracks, pupils in classes in schools. The development version also has figures and mixed
-models for the same data.
+models for the same data, in R and from a shell.
 
 Data like these have more rows than independent samples, and an export can go wrong in ways
 a spreadsheet hides. Before anything is plotted or modeled, fireflies checks that every unit
@@ -50,11 +50,20 @@ WARNING events vs measures: 'amp_median' (per_event_size) should be missing when
         [rows 3, 4, 8]
 WARNING conditions: 1 slice(s) have no 'baseline' rows, so they cannot be compared with
         'baseline': 'C-m03 / C-s03'. [rows 693, 694, 695, ... 26 in all]
+WARNING empty units: 169 of 677 cell(s) have no events in any condition. Decide whether
+        to keep them (--accept-empty, or accept_empty = TRUE in R) or to remove them from
+        the export. [rows 24, 59, 118, ... 334 in all]
+WARNING empty units: 163 of 677 cell(s) have events in one condition and none in another.
+        Decide whether to keep them (--accept-empty, or accept_empty = TRUE in R) or to
+        remove them from the export. [rows 3, 4, 8, ... 163 in all]
 WARNING labels: Column 'treatment' has labels that differ only in case or spacing:
-        'drug', 'Drug'. They are kept apart. [rows 36, 37, 38, ... 677 in all]
+        'Drug', 'drug'. They are kept apart. [rows 36, 37, 38, ... 677 in all]
 
 Rows are numbered from 1 after the header. No rows were dropped.
 ```
+
+Cells and slices with no events are flagged, not removed: whether they are real silence or
+failed recordings is yours to decide. `--accept-empty` records that you are keeping them.
 
 Line breaks are added in both. Front page, with example figures on simulated data:
 https://fireflies.tonydefazio.com
@@ -67,7 +76,7 @@ remotes::install_github("syncytium2/fireflies-r")
 ```
 
 This installs the development version, which this page describes. Requires R 4.1 or later; also
-installs jsonlite, ggplot2, ggbeeswarm, scales, afex and emmeans.
+installs jsonlite, ggplot2, ggbeeswarm, scales, afex, emmeans and lme4.
 
 The only release, 0.1.0, checks calcium-imaging data only and requires the roles `animal`,
 `slice`, `condition` and `event_count`. To install it:
@@ -98,10 +107,32 @@ Rscript -e 'fireflies::install_cli()'            # writes ~/.local/bin/fireflies
 fireflies settings-template --out settings.csv   # then edit the column names
 fireflies check export.csv --settings settings.csv
 fireflies check export.csv --settings settings.csv --json
+fireflies stats export.csv --settings settings.csv --measure freq
+fireflies plot export.csv --settings settings.csv --measure freq --out freq.pdf
 ```
 
-Exit codes: 0 no warnings, 1 warnings (report written), 2 export refused, 64 usage or
-settings error. `fireflies help check` describes the JSON fields. For coding agents:
+`stats` and `plot` run the checks first and take `--json` too. On the bundled races:
+
+```
+$ fireflies stats races.csv --settings races-settings.csv --measure speed_m_s
+...
+fireflies fit: speed_m_s (none), afex::mixed, Kenward-Roger df
+  y ~ group + (1 | top) + (1 | middle)
+  rows = 381, top = 8, middle = 41, bottom = 381
+
+  term num_df den_df     F       p
+ group      1  5.987 6.747 0.04088
+
+Groups (Bonferroni over 1, measured scale):
+    contrast estimate     SE   lower    upper    df      t       p
+ dirt - turf  -0.4086 0.1573 -0.7937 -0.02349 5.987 -2.598 0.04088
+```
+
+Each track has one surface, so the test rests on 8 racetracks, not on 41 races or 381 horses.
+
+Exit codes: 0 no warnings, 1 warnings from the checks or messages from the model (output
+written), 2 export refused, 64 usage, settings or model error, 70 internal error.
+`fireflies help check`, `help stats` and `help plot` describe the options. For coding agents:
 [AGENTS.md](AGENTS.md).
 
 ## The settings file
@@ -118,19 +149,17 @@ format and the list of checks: [docs/input-format.md](docs/input-format.md).
 ## Status
 
 - **Released (0.1.0):** the checker, for calcium-imaging data.
-- **In development (this version):** the checker for any three-level data, and, in R,
-  `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`. They are not in a
-  release and may change. The figures draw the bottom-level units, the middle-level means and
-  the group mean; the top level is not drawn. The default model has a random intercept and
-  condition effect for each middle-level unit and no other random effects; the `random`
-  argument sets others.
-- **Planned:** the commands `fireflies plot` and `fireflies stats`, and a browser version that
-  loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) tests mixed models (`afex` with
+- **In development (this version):** the checker for any three-level data; in R,
+  `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`; and
+  `fireflies plot` and `fireflies stats`, which run them from a shell. They are not in a release and may change. The figures draw the bottom-level units, the middle-level means and
+  the group mean; the top level is not drawn. The default model has a random intercept for every unit at each
+  level and a condition effect for each middle-level unit; the `random` argument sets others.
+  Data without conditions get an intercept for each top-level and each middle-level unit.
+- **Planned:** a browser version that loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) tests mixed models (`afex` with
   Kenward-Roger degrees of freedom) in webR, R compiled to WebAssembly, so the browser version
   can keep your data on your machine.
 
-The example model on the front page was chosen for its simulated design and is not the
-package's default. Changes: [NEWS.md](NEWS.md).
+The example model on the front page is the package's default. Changes: [NEWS.md](NEWS.md).
 
 All data in this repository are simulated: `inst/extdata/demo.csv` is made by
 [`data-raw/simulate-demo.R`](data-raw/simulate-demo.R) and `inst/extdata/races.csv` by

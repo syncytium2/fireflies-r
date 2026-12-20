@@ -28,16 +28,20 @@ check("help check", r$status == 0 && any(grepl("--settings", r$out)))
 r <- run("check", "--help")
 check("check --help", r$status == 0 && any(grepl("Exit|JSON", r$out)))
 
-r <- run("check", csv, "--settings", set)
+r <- run("check", csv, "--settings", set, "--json")
+j <- jsonlite::fromJSON(paste(r$out, collapse = "\n"), simplifyVector = FALSE)
+check("empty cells: exit 1 until accepted", r$status == 1 && length(j$findings) == 2 &&
+      all(vapply(j$findings, function(f) f$check == "empty units", NA)))
+r <- run("check", csv, "--settings", set, "--accept-empty")
 check("clean export: exit 0, text report", r$status == 0 && any(grepl("OK", r$out)))
 
-r <- run("check", csv, "--settings", set, "--json")
+r <- run("check", csv, "--settings", set, "--json", "--accept-empty")
 j <- jsonlite::fromJSON(paste(r$out, collapse = "\n"), simplifyVector = FALSE)
 check("JSON parses with the documented fields",
       all(c("fireflies_version", "command", "source", "status", "level", "levels", "n_rows",
             "counts", "findings") %in% names(j)))
 check("JSON: status ok, 1354 rows, 4 groups",
-      j$status == "ok" && j$n_rows == 1354 && length(j$counts) == 4 && length(j$findings) == 0)
+      j$status == "ok" && j$n_rows == 1354 && length(j$counts) == 4 && all(vapply(j$findings, function(f) f$severity == "note", NA)))
 
 # Warnings: exit 1; rows truncated per --max-rows, n is the full count.
 d <- read.csv(csv, stringsAsFactors = FALSE)
@@ -72,8 +76,10 @@ r <- run("check", "no-such-file.csv", "--settings", set)
 check("missing export: exit 64", r$status == 64 && any(grepl("not found", r$err)))
 r <- run("frobnicate")
 check("unknown command: exit 64", r$status == 64)
-r <- run("plot")
-check("plot: says not available yet", r$status == 64 && any(grepl("not available yet", r$err)))
+for (cmd in c("stats", "plot")) {
+  r <- run("help", cmd)
+  check(paste("help", cmd), r$status == 0 && any(grepl("--measure", r$out)))
+}
 bs <- tempfile(fileext = ".csv"); writeLines(c("role,column", "slice,slice_id"), bs)
 r <- run("check", csv, "--settings", bs)
 check("bad settings: exit 64, names the problem", r$status == 64 &&

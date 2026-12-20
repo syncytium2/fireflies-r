@@ -6,7 +6,7 @@ wards in hospitals. A second small file, the **column settings**, tells fireflie
 is which and what to call each level. Nothing about any one field or lab is built in.
 
 The checker (`check_export()`, `fireflies check`) implements everything on this page. The
-figure and model functions read the same format.
+figure and model functions, and `fireflies plot` and `fireflies stats`, read the same format.
 
 ## The data table (CSV)
 
@@ -19,7 +19,7 @@ Any column names. The settings file maps them to these roles:
 | `bottom` | no | the innermost level: cell, horse, pupil; leave it out for two-level data |
 | `condition` | no | repeated measurements of the same unit (baseline and drug, before and after); `reference` names the comparison level |
 | `condition_order` | no | position of the condition, when one condition is applied more than once (wash-in, wash-out, re-application) |
-| `series` | no | separates independent analyses kept in one file (detector, stream, run); rows in different series are never compared or pooled |
+| `series` | no | separates independent analyses kept in one file (detector, stream, run); rows in different series are never compared or pooled, so figures and models need one chosen |
 | `group` | no | a grouping of `top` units (genotype, sex, track surface, school district) |
 | `event_count` | no | number of events counted for that row, when the measures are built from events |
 | `metric` | at least one | a value to plot and test; one settings row per metric |
@@ -80,11 +80,21 @@ figures or models would mishandle, or a sign of a broken export) or a `note`.
 | series | note | how many series the file holds |
 | conditions | warning | the reference condition is absent, or a `middle` unit has no reference rows (it cannot be compared with the reference) |
 | conditions | note | `middle` units with only reference rows; no reference declared |
+| empty units | warning | `bottom` units with no events in any condition, or in some; `middle` units with no events; `middle` units with no value for a measure. A note once you accept them (`--accept-empty`) |
 | labels | warning | condition or group labels that differ only in case or spacing (`Drug`, `drug `) |
 | labels | note | renames applied from the labels file |
 | counts | note | a group with fewer than 3 `top` units |
 
 The report also counts the units at each level, and the rows, per group.
+
+## Empty units
+
+A cell with no events has a rate of 0 and no amplitude, so it lowers a mean rate and is absent
+from a mean amplitude. A slice with no events anywhere has no amplitude at all and leaves that
+comparison. Whether such units are real silence or failed recordings is not in the table, so
+fireflies flags them and you decide: keep them (`--accept-empty`, or `accept_empty = TRUE` in R)
+or remove their rows before export. Without an `event_count`, a unit is empty when its rates are
+0 and its per-event measures are missing.
 
 ## Not fireflies' job
 

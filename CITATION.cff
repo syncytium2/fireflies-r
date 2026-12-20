@@ -5,7 +5,7 @@ title: "fireflies: checks for calcium-imaging event data from cells nested in sl
 abstract: >-
   An R package and command-line tool that checks exports of calcium-imaging
   event summaries recorded as cells within slices within animals. A settings
-  file maps any lab's column names to roles; the checks report every problem
+  file maps any column names to roles; the checks report every problem
   with the rows involved and drop no row.
 authors:
   - family-names: DeFazio

@@ -39,11 +39,14 @@
 #'   \code{read_settings()}.
 #' @param labels Optional label renames (\code{read_labels()}), applied before
 #'   checking.
+#' @param accept_empty \code{TRUE} once you have decided to keep empty units (no
+#'   events, or no value): they are then reported as notes, not warnings.
 #' @param source Optional name of the data's origin, shown in the report.
 #' @return An object of class \code{fireflies_check}: \code{status},
 #'   \code{findings}, \code{counts}, \code{level} and \code{data} (all rows,
 #'   renames applied, plus \code{.unit}, a nested unit ID).
-check_export <- function(data, settings, labels = NULL, source = NULL) {
+check_export <- function(data, settings, labels = NULL, source = NULL,
+                         accept_empty = FALSE) {
   s <- if (inherits(settings, "fireflies_settings")) settings else read_settings(settings)
   if (!is.null(labels) && !is.data.frame(labels)) labels <- read_labels(labels)
   if (!is.data.frame(data)) stop("data must be a data frame", call. = FALSE)
@@ -230,6 +233,48 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
       length(only_ref), L2, ref, .fmt_vals(only_ref)), which(slice_key %in% only_ref))
   }
 
+  # Empty units. Whether to keep them is the user's decision, so they are a warning
+  # until it is made. Empty means no events; without an event count, a rate of 0
+  # and no per-event value.
+  series <- if (is.null(scol)) "" else data[[scol]]
+  if (is.null(ec_col)) {
+    ev <- which(s$role == "metric" & s$metric_type != "other")
+    empty <- if (!length(ev)) rep(FALSE, nrow(data)) else Reduce(`&`, lapply(ev, function(i) {
+      v <- .as_num(data[[s$column[i]]])
+      if (s$metric_type[i] == "rate") !is.na(v) & v == 0 else is.na(v)
+    }))
+  } else empty <- zero
+  all_by <- function(x, ...) stats::ave(as.integer(!x), paste(..., sep = " | "), FUN = sum) == 0
+  n_of <- function(rows, ...) length(unique(paste(..., sep = " | ")[rows]))
+  flag_empty <- function(f, message, rows) .add(
+    f, "empty units", if (isTRUE(accept_empty)) "note" else "warning",
+    paste0(message, if (isTRUE(accept_empty)) " Kept, as accepted." else paste0(
+      " Decide whether to keep them (--accept-empty, or accept_empty = TRUE in R) or to ",
+      "remove them from the export.")), rows)
+  many <- length(lv) > 1
+  if (has_bottom) {
+    never <- all_by(empty, unit, series)
+    if (any(never)) f <- flag_empty(f, sprintf(
+      "%d of %d %s(s) have no events%s.", n_of(never, unit, series), n_of(rows, unit, series), L3,
+      if (many) " in any condition" else ""), which(never))
+    part <- empty & !never
+    if (any(part)) f <- flag_empty(f, sprintf(
+      "%d of %d %s(s) have events in one condition and none in another.",
+      n_of(part, unit, series), n_of(rows, unit, series), L3), which(part))
+  }
+  silent <- all_by(empty, slice_key, cond, series)
+  where <- if (many) " in at least one condition" else ""
+  if (any(silent)) f <- flag_empty(f, sprintf(
+    "%d %s(s) have no events%s%s: %s.", n_of(silent, slice_key), L2,
+    if (has_bottom) sprintf(" in any %s", L3) else "", where, .fmt_vals(slice_key[silent])),
+    which(silent))
+  for (cn in s$column[s$role == "metric"]) {
+    none <- all_by(is.na(.as_num(data[[cn]])), slice_key, cond, series) & !silent
+    if (any(none)) f <- flag_empty(f, sprintf(
+      "%d %s(s) have no '%s' value%s: %s.", n_of(none, slice_key), L2, cn, where,
+      .fmt_vals(slice_key[none])), which(none))
+  }
+
   # Labels that differ only in case or spacing.
   for (r in intersect(c("condition", "group"), s$role)) {
     v <- data[[.col(s, r)]]
@@ -263,11 +308,11 @@ check_export <- function(data, settings, labels = NULL, source = NULL) {
 #' @param path Path to the export CSV.
 #' @inheritParams check_export
 #' @return As \code{check_export()}.
-check_export_file <- function(path, settings, labels = NULL) {
+check_export_file <- function(path, settings, labels = NULL, accept_empty = FALSE) {
   if (!file.exists(path)) stop("export not found: ", path, call. = FALSE)
   d <- read.csv(path, check.names = FALSE, stringsAsFactors = FALSE,
                 na.strings = c("", "NA"))
-  check_export(d, settings, labels, source = basename(path))
+  check_export(d, settings, labels, source = basename(path), accept_empty = accept_empty)
 }
 
 #' @export

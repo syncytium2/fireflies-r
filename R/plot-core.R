@@ -1,8 +1,5 @@
-# Building blocks of the before/after figure. Ported from the figure code that
-# draws the lab's manuscript figures (plot-slices-core.R and before-after-v7.R in
-# the private fireflies repository), with the same layer order, sizes, nudges and
-# axis rules, so that a figure drawn here matches one drawn there. Names are
-# internal; plot_before_after() is the public entry point.
+# Building blocks of the figures: sizes, colors, axis rules and layers. Names are
+# internal; plot_before_after() and plot_levels() are the public entry points.
 
 .ff <- list(
   small_dot   = 0.75,   # one dot per bottom-level unit (a cell, a horse)
