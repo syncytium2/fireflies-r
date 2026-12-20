@@ -1,0 +1,24 @@
+# A change here must reach https://fireflies.tonydefazio.com. This runs the site's own check
+# (fireflies-site, tools/check-sync.mjs) against this commit and fails if the site, or the docs
+# in this repository, contradict the package.
+name: Package matches site
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fireflies-r
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: syncytium2/fireflies-site
+          path: fireflies-site
+      - run: node fireflies-site/tools/check-sync.mjs --package fireflies-r
