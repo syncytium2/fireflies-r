@@ -72,8 +72,10 @@ r <- run("check", "no-such-file.csv", "--settings", set)
 check("missing export: exit 64", r$status == 64 && any(grepl("not found", r$err)))
 r <- run("frobnicate")
 check("unknown command: exit 64", r$status == 64)
-r <- run("plot")
-check("plot: says not available yet", r$status == 64 && any(grepl("not available yet", r$err)))
+for (cmd in c("stats", "plot")) {
+  r <- run("help", cmd)
+  check(paste("help", cmd), r$status == 0 && any(grepl("--measure", r$out)))
+}
 bs <- tempfile(fileext = ".csv"); writeLines(c("role,column", "slice,slice_id"), bs)
 r <- run("check", csv, "--settings", bs)
 check("bad settings: exit 64, names the problem", r$status == 64 &&

@@ -10,7 +10,24 @@
 
 .ff_transform <- function(tr) switch(tr,
   sqrt = sqrt, log10 = log10, none = identity,
-  stop("unknown transform '", tr, "'", call. = FALSE))
+  .ff_stop("unknown transform '", tr, "'", call. = FALSE))
+
+.ff_deparse <- function(f) paste(trimws(deparse(f, width.cutoff = 500L)), collapse = " ")
+
+# Default random effects. With conditions: an intercept and a condition effect per
+# middle-level unit, or the intercept alone when no unit has repeated rows within a
+# condition (the condition effect would then be the residual). Without conditions
+# the groups are compared across top-level units, so those get an intercept; the
+# middle level gets one only where it is distinct from the top level and from the
+# residual.
+.ff_default_random <- function(md) {
+  if (nlevels(md$condition) > 1)
+    return(if (anyDuplicated(md[c("middle", "condition")])) "(1 + condition | middle)"
+           else "(1 | middle)")
+  nested <- nlevels(md$middle) > nlevels(droplevels(md$top))
+  if (!nested) "(1 | top)"
+  else if (anyDuplicated(md$middle)) "(1 | top) + (1 | middle)" else "(1 | top)"
+}
 
 #' Fit a linear mixed model to nested data
 #'
@@ -18,11 +35,13 @@
 #' @param compare The conditions to model, in recording order (before, then
 #'   after). Default: all, reference first.
 #' @param fixed Fixed effects, written with the words \code{group} and
-#'   \code{condition}. Default \code{"group * condition"}.
+#'   \code{condition}. Default \code{"group * condition"}, or the one of the two
+#'   that has at least two levels in the data.
 #' @param random Random effects, written with the words \code{top},
 #'   \code{middle}, \code{bottom} and \code{condition}. Default
 #'   \code{"(1 + condition | middle)"}: an intercept and a condition effect per
-#'   middle-level unit.
+#'   middle-level unit. The default adapts when the data cannot support it; see
+#'   \code{.ff_default_random}.
 #' @param transform \code{"sqrt"}, \code{"log10"} or \code{"none"}. Default: the
 #'   measure's transform in the settings.
 #' @param condition_levels Factor order of the conditions in the model, which
@@ -37,19 +56,24 @@
 fit_nested <- function(data, settings = NULL, measure, compare = NULL,
                        fixed = "group * condition",
                        random = "(1 + condition | middle)",
-                       transform = NULL, condition_levels = NULL, group_levels = NULL) {
+                       transform = NULL, condition_levels = NULL, group_levels = NULL,
+                       series = NULL) {
+  default_fixed <- missing(fixed); default_random <- missing(random)
   for (p in c("afex", "emmeans"))
     if (!requireNamespace(p, quietly = TRUE))
-      stop("fit_nested() needs the '", p, "' package: install.packages('", p, "')",
+      .ff_stop("fit_nested() needs the '", p, "' package: install.packages('", p, "')",
            call. = FALSE)
-  sm <- summarize_levels(data, settings, measure, compare)
+  sm <- summarize_levels(data, settings, measure, compare, series)
   d <- sm$data; s <- sm$settings
   m <- .ff_metric(s, measure)
   if (is.null(transform)) transform <- m$transform
   col <- function(r) { v <- s$column[s$role == r]; if (length(v)) v else NULL }
 
   y <- suppressWarnings(.ff_transform(transform)(d$.y))
-  ok <- is.finite(y)
+  ids <- c(col("top"), col("middle"), col("bottom"), col("group"))
+  ok <- is.finite(y) & !Reduce(`|`, lapply(ids, function(i) .blank(as.character(d[[i]]))))
+  if (!any(ok)) .ff_stop("no row of '", measure, "' can be modeled: the ", transform,
+                         " value or a level's label is missing in every row")
   md <- data.frame(y = y, group = as.character(d$.group), condition = as.character(d$.x),
                    middle = d$.middle,
                    top = factor(d[[col("top")]]),
@@ -63,18 +87,34 @@ fit_nested <- function(data, settings = NULL, measure, compare = NULL,
   md$group     <- factor(md$group, levels = intersect(group_levels, md$group))
   md$middle    <- droplevels(md$middle)
 
-  terms_used <- all.vars(stats::as.formula(paste("~", fixed, "+", gsub("\\|", "+", random))))
+  if (default_fixed) {
+    has <- c(group = nlevels(md$group) > 1, condition = nlevels(md$condition) > 1)
+    if (!any(has)) .ff_stop("nothing to compare: the rows hold one group and one condition")
+    fixed <- if (all(has)) "group * condition" else names(has)[has]
+  }
+  if (default_random) random <- .ff_default_random(md)
+  f <- tryCatch(stats::as.formula(paste("y ~", fixed, "+", random)), error = function(e)
+    .ff_stop("cannot read the model 'y ~ ", fixed, " + ", random, "'"))
+  fixed_terms <- tryCatch(all.vars(stats::as.formula(paste("~", fixed))),
+                          error = function(e) .ff_stop("cannot read fixed '", fixed, "'"))
+  terms_used <- setdiff(all.vars(f), "y")
   bad <- setdiff(terms_used, names(md))
-  if (length(bad)) stop("unknown term(s) in fixed or random: ", paste(bad, collapse = ", "),
+  if (length(bad)) .ff_stop("unknown term(s) in fixed or random: ", paste(bad, collapse = ", "),
                         ". Use group, condition, top, middle, bottom.", call. = FALSE)
   if ("group" %in% terms_used && nlevels(md$group) < 2)
-    stop("only one group in the data; drop 'group' from fixed", call. = FALSE)
+    .ff_stop("only one group in the data; drop 'group' from fixed", call. = FALSE)
 
-  f <- stats::as.formula(paste("y ~", fixed, "+", random))
+  if ("condition" %in% terms_used && nlevels(md$condition) < 2)
+    .ff_stop("only one condition in the data; drop 'condition' from fixed and random")
+  if (!grepl("|", random, fixed = TRUE))
+    .ff_stop("random needs at least one term such as (1 | middle)")
+
   old <- options(contrasts = c("contr.sum", "contr.poly")); on.exit(options(old))
-  msgs <- character(0)
+  msgs <- sm$notes
   fit <- withCallingHandlers(
-    afex::mixed(f, data = md, method = "KR", progress = FALSE),
+    tryCatch(afex::mixed(f, data = md, method = "KR", progress = FALSE),
+             error = function(e) .ff_stop("the model ", .ff_deparse(f), " could not be fitted: ",
+                                          conditionMessage(e))),
     warning = function(w) { msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning") },
     message = function(e) { msgs <<- c(msgs, trimws(conditionMessage(e))); invokeRestart("muffleMessage") })
   an <- as.data.frame(fit$anova_table)
@@ -82,8 +122,9 @@ fit_nested <- function(data, settings = NULL, measure, compare = NULL,
                    F = an$F, p = an[["Pr(>F)"]], row.names = NULL)
   n <- c(rows = nrow(md), top = nlevels(droplevels(md$top)), middle = nlevels(md$middle))
   if (!is.null(md$bottom)) n["bottom"] <- nlevels(droplevels(md$bottom))
-  structure(list(model = fit, anova = an, formula = deparse(f), n = n,
-                 excluded = which(!ok), transform = transform, measure = measure,
+  structure(list(model = fit, anova = an, formula = .ff_deparse(f), n = n,
+                 excluded = sort(c(d$.row[!ok], sm$unlabeled)),
+                 fixed_terms = fixed_terms, series = series, transform = transform, measure = measure,
                  levels = list(condition = levels(md$condition), group = levels(md$group)),
                  messages = unique(msgs), settings = s),
             class = "fireflies_fit")
@@ -96,7 +137,7 @@ print.fireflies_fit <- function(x, ...) {
   cat(" ", x$formula, "\n")
   cat(sprintf("  %s\n", paste(names(x$n), x$n, sep = " = ", collapse = ", ")))
   if (length(x$excluded)) cat(sprintf(
-    "  %d row(s) not in the fit: the transformed value is missing or not finite.\n",
+    "  %d row(s) not in the fit: the transformed value or a label is missing.\n",
     length(x$excluded)))
   cat("\n"); print(x$anova, row.names = FALSE, digits = 4)
   if (length(x$messages)) cat("\nModel messages:\n", paste0("  ", x$messages, "\n"), sep = "")
@@ -110,6 +151,8 @@ print.fireflies_fit <- function(x, ...) {
 #'   (\code{emmeans(~ condition)}). \code{"group_condition"}: conditions compared
 #'   within each group and groups within each condition
 #'   (\code{emmeans(~ group * condition)}, \code{simple = "each"}).
+#'   \code{"group"}: groups compared with conditions pooled, the default for a
+#'   model without conditions.
 #' @param adjust P-value adjustment across the contrasts in one call
 #'   (\code{emmeans} names; default \code{"bonferroni"}).
 #' @param level Confidence level.
@@ -118,15 +161,21 @@ print.fireflies_fit <- function(x, ...) {
 #'   \code{upper} (all on the model scale), \code{df}, \code{t}, \code{p}; for a
 #'   log10 fit also \code{ratio}, \code{ratio_lower}, \code{ratio_upper}
 #'   (10 to the estimate and its limits: a ratio of geometric means).
-posthoc <- function(fit, by = c("condition", "group_condition"), adjust = "bonferroni",
+posthoc <- function(fit, by = c("condition", "group_condition", "group"), adjust = "bonferroni",
                     level = 0.95) {
-  if (!inherits(fit, "fireflies_fit")) stop("fit must come from fit_nested()", call. = FALSE)
+  if (!inherits(fit, "fireflies_fit")) .ff_stop("fit must come from fit_nested()", call. = FALSE)
+  if (missing(by) && !"condition" %in% fit$fixed_terms) by <- "group"
   by <- match.arg(by)
-  spec <- if (by == "condition") ~ condition else ~ group * condition
-  em <- suppressMessages(emmeans::emmeans(fit$model, spec))
+  absent <- setdiff(strsplit(by, "_", fixed = TRUE)[[1]], fit$fixed_terms)
+  if (length(absent)) .ff_stop("the model has no fixed effect of ", paste(absent, collapse = " or "),
+                               ", so by = \"", by, "\" has nothing to compare")
+  spec <- switch(by, condition = ~ condition, group = ~ group, ~ group * condition)
+  # emmeans drops Kenward-Roger df above 3000 rows unless told otherwise.
+  em <- suppressMessages(emmeans::emmeans(fit$model, spec, lmer.df = "kenward-roger",
+                                          pbkrtest.limit = fit$n[["rows"]] + 1))
   pr <- emmeans::contrast(em, "pairwise", simple = "each", combine = TRUE, adjust = adjust)
   t <- as.data.frame(summary(pr, infer = c(TRUE, TRUE), level = level))
-  within <- if (by == "condition") rep(NA_character_, nrow(t)) else
+  within <- if (by != "group_condition") rep(NA_character_, nrow(t)) else
     ifelse(as.character(t$condition) != ".", as.character(t$condition), as.character(t$group))
   out <- data.frame(within = within, contrast = as.character(t$contrast),
                     estimate = t$estimate, SE = t$SE, lower = t$lower.CL, upper = t$upper.CL,

@@ -5,17 +5,65 @@
 # counted in a note, and empty units (no events) can be counted under each
 # condition.
 
+# An expected problem with the request or its settings, as opposed to a bug: cli()
+# exits 64 for these and 70 for any other error.
+.ff_stop <- function(..., call. = FALSE)
+  stop(structure(class = c("fireflies_error", "error", "condition"),
+                 list(message = paste0(...), call = NULL)))
+
+# The data and settings behind every figure and model. Stops when a declared
+# column is absent (a missing level would otherwise merge units) or when the file
+# holds several series and none was chosen (they would otherwise be pooled).
+# .row is the row number in the data as given.
 #' @noRd
-.ff_data <- function(data, settings) {
+.ff_data <- function(data, settings, measure = NULL, series = NULL) {
   if (inherits(data, "fireflies_check")) {
     s <- data$settings; d <- data$data
   } else {
     s <- if (inherits(settings, "fireflies_settings")) settings else read_settings(settings)
-    if (!is.data.frame(data)) stop("data must be a data frame or a check_export() result",
-                                   call. = FALSE)
+    if (!is.data.frame(data)) .ff_stop("data must be a data frame or a check_export() result")
     d <- data
   }
+  metrics <- s$column[s$role == "metric"]
+  if (!is.null(measure) && !(length(measure) == 1 && measure %in% metrics))
+    .ff_stop("'", paste(measure, collapse = ", "), "' is not a metric in the settings. Metrics: ",
+             paste(metrics, collapse = ", "))
+  need <- c(s$column[s$role != "metric"], measure)
+  miss <- setdiff(need, names(d))
+  if (length(miss)) .ff_stop("declared column(s) not in the data: ", paste(miss, collapse = ", "))
+  if (!nrow(d)) .ff_stop("the data have no rows")
+  d$.row <- seq_len(nrow(d))
+
+  scol <- .col(s, "series")
+  if (is.null(scol)) {
+    if (!is.null(series)) .ff_stop("a series was given, but the settings declare no 'series' column")
+  } else {
+    v <- as.character(d[[scol]])
+    found <- unique(v[!.blank(v)])
+    if (is.null(series)) {
+      if (length(unique(v)) > 1) .ff_stop(
+        "'", scol, "' holds ", length(unique(v)), " series, which are never pooled; choose one: ",
+        paste(found, collapse = ", "))
+    } else {
+      if (length(series) != 1 || !series %in% found) .ff_stop(
+        "series '", paste(series, collapse = ", "), "' is not in '", scol, "'. Series found: ",
+        paste(found, collapse = ", "))
+      d <- d[v %in% series, , drop = FALSE]
+    }
+  }
   list(d = d, s = s)
+}
+
+# Notes about rows that a figure or model combines: one condition applied more
+# than once to a unit (role condition_order).
+.ff_repeat_note <- function(d, s) {
+  ocol <- .col(s, "condition_order"); ccol <- .col(s, "condition")
+  if (is.null(ocol) || is.null(ccol)) return(character(0))
+  n <- tapply(as.character(d[[ocol]]), list(paste(d$.middle, d$.x, sep = " | ")),
+              function(v) length(unique(v)))
+  if (!any(n > 1)) return(character(0))
+  sprintf(paste0("%d middle-level unit and condition pair(s) have the condition at more than one ",
+                 "'%s'; those applications are combined as one condition."), sum(n > 1), ocol)
 }
 
 #' Middle-level and group summaries of one measure
@@ -25,27 +73,29 @@
 #' @param measure The measure's column name.
 #' @param compare Conditions to include, in plotting order. Default: the
 #'   reference condition first, then the others in the order they appear.
+#' @param series The series to use. Required when the settings declare a
+#'   \code{series} column that holds more than one; series are never pooled.
 #' @return A list: \code{data} (the rows used, with \code{.x}, \code{.middle},
 #'   \code{.group} and \code{.y}), \code{middle} (one row per middle-level unit
 #'   and condition: \code{s_mean}, \code{s_median}) and \code{group} (one row per
 #'   group and condition: \code{g_mean}, \code{g_se}, \code{g_ymin},
 #'   \code{g_ymax}, \code{n_middle}).
-summarize_levels <- function(data, settings = NULL, measure, compare = NULL) {
-  x <- .ff_data(data, settings); d <- x$d; s <- x$s
+summarize_levels <- function(data, settings = NULL, measure, compare = NULL,
+                             series = NULL) {
+  x <- .ff_data(data, settings, measure, series); d <- x$d; s <- x$s
   col <- function(r) { v <- s$column[s$role == r]; if (length(v)) v else NULL }
-  if (!measure %in% s$column[s$role == "metric"])
-    stop("'", measure, "' is not a metric in the settings. Metrics: ",
-         paste(s$column[s$role == "metric"], collapse = ", "), call. = FALSE)
   ccol <- col("condition")
   cond <- if (is.null(ccol)) rep("all", nrow(d)) else as.character(d[[ccol]])
   if (is.null(compare)) {
-    lv  <- unique(cond[!is.na(cond)])
+    lv  <- unique(cond[!.blank(cond)])
     ref <- if (is.null(ccol)) NA else s$reference[s$role == "condition"]
     compare <- if (!is.na(ref) && ref %in% lv) c(ref, setdiff(lv, ref)) else lv
   }
+  if (anyDuplicated(compare)) .ff_stop("a condition is listed twice in compare")
   miss <- setdiff(compare, cond)
-  if (length(miss)) stop("condition(s) not in the data: ", paste(miss, collapse = ", "),
+  if (length(miss)) .ff_stop("condition(s) not in the data: ", paste(miss, collapse = ", "),
                          call. = FALSE)
+  unlabeled <- d$.row[.blank(cond)]
   keep <- cond %in% compare
   d <- d[keep, , drop = FALSE]; cond <- cond[keep]
   gcol <- col("group")
@@ -72,7 +122,8 @@ summarize_levels <- function(data, settings = NULL, measure, compare = NULL) {
   grp$g_ymin <- grp$g_mean - grp$g_se
   grp$g_ymax <- grp$g_mean + grp$g_se
   rownames(mid) <- rownames(grp) <- NULL
-  list(data = d, middle = mid, group = grp, settings = s, measure = measure)
+  list(data = d, middle = mid, group = grp, settings = s, measure = measure,
+       unlabeled = unlabeled, notes = .ff_repeat_note(d, s))
 }
 
 #' Before/after figure of nested data
@@ -115,8 +166,8 @@ plot_before_after <- function(data, settings = NULL, measure, compare = NULL,
                               hide_xlabels = FALSE, hide_xticks = FALSE,
                               hide_facet_titles = FALSE,
                               top_margin = 0.5, left_margin = 0.5,
-                              font = "sans", font_size = 11) {
-  sm <- summarize_levels(data, settings, measure, compare)
+                              font = "sans", font_size = 11, series = NULL) {
+  sm <- summarize_levels(data, settings, measure, compare, series)
   d <- sm$data; mid <- sm$middle; grp <- sm$group
   m <- .ff_metric(sm$settings, measure)
   ax <- .ff_axis(axis, m, d$.y)
@@ -181,7 +232,8 @@ plot_before_after <- function(data, settings = NULL, measure, compare = NULL,
   pos <- y[is.finite(y) & y > 0]
   if (is.null(ax$max)) ax$max <- if (length(pos)) max(pretty(c(0, max(pos)))) else 1
   if (is.null(ax$min)) ax$min <- if (ax$scale == "log")
-    (if (length(pos)) 10^floor(log10(min(pos))) else 0.001) else 0
+    (if (length(pos)) 10^floor(log10(min(pos))) else 0.001) else
+    if (ax$scale == "linear" && any(y < 0, na.rm = TRUE)) min(pretty(c(0, min(y, na.rm = TRUE)))) else 0
   ax
 }
 
@@ -202,7 +254,7 @@ plot_before_after <- function(data, settings = NULL, measure, compare = NULL,
   if (is.null(empty_counts))
     empty_counts <- identical(m$metric_type, "rate") && !all(is.na(d$.empty))
   if (!isTRUE(empty_counts)) return(p)
-  if (all(is.na(d$.empty))) stop("empty_counts needs a declared event_count", call. = FALSE)
+  if (all(is.na(d$.empty))) .ff_stop("empty_counts needs a declared event_count", call. = FALSE)
   if (hide_xlabels) p + .ff_empty_counts(d, ax$min, vjust = 2.3, pad_bottom = 12)
   else              p + .ff_empty_counts(d, ax$min, vjust = 5.6, pad_bottom = 20)
 }
@@ -226,14 +278,14 @@ plot_levels <- function(data, settings = NULL, measure, condition = NULL,
                         panel_spacing = NULL, x_expand = NULL,
                         hide_xlabels = FALSE, hide_xticks = FALSE,
                         top_margin = 0.5, left_margin = 0.5,
-                        font = "sans", font_size = 11) {
+                        font = "sans", font_size = 11, series = NULL) {
   if (is.null(condition)) {
-    sm0 <- summarize_levels(data, settings, measure)
+    sm0 <- summarize_levels(data, settings, measure, series = series)
     condition <- levels(sm0$data$.x)[1]
     if (nlevels(sm0$data$.x) > 1) message("Showing condition '", condition,
                                            "'; choose another with condition =.")
   }
-  sm <- summarize_levels(data, settings, measure, compare = condition)
+  sm <- summarize_levels(data, settings, measure, compare = condition, series = series)
   d <- sm$data; mid <- sm$middle; grp <- sm$group
   m <- .ff_metric(sm$settings, measure)
   ax <- .ff_axis(axis, m, d$.y)

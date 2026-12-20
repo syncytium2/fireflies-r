@@ -12,9 +12,10 @@ sum-to-zero contrasts. \code{posthoc()} gives pairwise contrasts from
 \usage{
 fit_nested(data, settings = NULL, measure, compare = NULL,
   fixed = "group * condition", random = "(1 + condition | middle)",
-  transform = NULL, condition_levels = NULL, group_levels = NULL)
-posthoc(fit, by = c("condition", "group_condition"), adjust = "bonferroni",
-  level = 0.95)
+  transform = NULL, condition_levels = NULL, group_levels = NULL,
+  series = NULL)
+posthoc(fit, by = c("condition", "group_condition", "group"),
+  adjust = "bonferroni", level = 0.95)
 \method{print}{fireflies_fit}(x, ...)
 }
 \arguments{
@@ -24,23 +25,29 @@ posthoc(fit, by = c("condition", "group_condition"), adjust = "bonferroni",
 \item{compare}{The conditions to model, in recording order. Default: all,
 reference first.}
 \item{fixed}{Fixed effects, written with the words \code{group} and
-\code{condition}.}
+\code{condition}. Default: \code{"group * condition"}, or the one of the two
+that has at least two levels in the data.}
 \item{random}{Random effects, written with the words \code{top},
 \code{middle}, \code{bottom} and \code{condition}. The default gives each
 middle-level unit (slice, race) its own intercept and its own condition
 effect. \code{"(1 | middle)"} is intercepts only; add \code{"(1 | top)"} or
-\code{"(1 | bottom)"} for the other levels.}
+\code{"(1 | bottom)"} for the other levels.
+When \code{random} is not given, the default adapts to the data; see Details.}
 \item{transform}{\code{"sqrt"}, \code{"log10"} or \code{"none"}; default from
 the settings. Rows whose transformed value is missing or not finite (an
-amplitude with no events) are left out of the fit and listed in
+amplitude with no events), or with an empty level, group or condition, are left out of the fit and listed in
 \code{excluded}; the data are not changed.}
 \item{condition_levels, group_levels}{Factor orders. Contrasts read first level
 minus later levels; the default condition order is the reverse of
 \code{compare}, so condition contrasts read after minus before.}
+\item{series}{The series to model. Required when the settings declare a
+\code{series} column that holds more than one; series are never pooled.}
 \item{fit}{A \code{fit_nested()} result.}
 \item{by}{\code{"condition"}: conditions compared with the groups pooled.
 \code{"group_condition"}: conditions compared within each group, and groups
-within each condition (\code{simple = "each"}).}
+within each condition (\code{simple = "each"}). \code{"group"}: groups
+compared with any conditions pooled; the default for a model without
+conditions.}
 \item{adjust}{P-value adjustment across the contrasts of one call.}
 \item{level}{Confidence level.}
 \item{x}{A \code{fireflies_fit}.}
@@ -57,6 +64,15 @@ author's lab (\code{group * condition + (1 + condition | middle)},
 Kenward-Roger df, Bonferroni contrasts). On that lab's data, which are not
 public, the package's F tests, df, p-values and contrasts agree with that
 analysis to within 2e-5 (relative) in 48 models.
+
+Data without conditions (or with \code{compare} naming one) are modeled as
+\code{group + (1 | top) + (1 | middle)}. A group is a property of a top-level unit
+(a track's surface, an animal's genotype), so the groups are compared across
+those units; without \code{(1 | top)} each middle-level unit would count as an
+independent replicate. The middle-level intercept is left out when it cannot
+be told apart from the top level or the residual. With conditions but one row
+per middle-level unit and condition, the default is \code{(1 | middle)}. These
+defaults are the package's own, not part of the analysis above.
 
 Which contrasts to report (pooled or within group) is a judgment about the F
 tests; \code{posthoc()} gives either and decides nothing.
@@ -83,4 +99,8 @@ fit <- fit_nested(demo, example_settings(), "freq")
 fit
 posthoc(fit)
 posthoc(fit, "group_condition")
+
+races <- read.csv(system.file("extdata", "races.csv", package = "fireflies"))
+posthoc(fit_nested(races, system.file("extdata", "races-settings.csv",
+  package = "fireflies"), "speed_m_s"))
 }

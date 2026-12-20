@@ -6,7 +6,7 @@ wards in hospitals. A second small file, the **column settings**, tells fireflie
 is which and what to call each level. Nothing about any one field or lab is built in.
 
 The checker (`check_export()`, `fireflies check`) implements everything on this page. The
-figure and model functions read the same format.
+figure and model functions, and `fireflies plot` and `fireflies stats`, read the same format.
 
 ## The data table (CSV)
 
@@ -19,7 +19,7 @@ Any column names. The settings file maps them to these roles:
 | `bottom` | no | the innermost level: cell, horse, pupil; leave it out for two-level data |
 | `condition` | no | repeated measurements of the same unit (baseline and drug, before and after); `reference` names the comparison level |
 | `condition_order` | no | position of the condition, when one condition is applied more than once (wash-in, wash-out, re-application) |
-| `series` | no | separates independent analyses kept in one file (detector, stream, run); rows in different series are never compared or pooled |
+| `series` | no | separates independent analyses kept in one file (detector, stream, run); rows in different series are never compared or pooled, so figures and models need one chosen |
 | `group` | no | a grouping of `top` units (genotype, sex, track surface, school district) |
 | `event_count` | no | number of events counted for that row, when the measures are built from events |
 | `metric` | at least one | a value to plot and test; one settings row per metric |

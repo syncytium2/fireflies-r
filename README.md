@@ -4,7 +4,7 @@
 
 Checks for data nested three levels deep: cells in slices in animals, horses in races at
 racetracks, pupils in classes in schools. The development version also has figures and mixed
-models for the same data.
+models for the same data, in R and from a shell.
 
 Data like these have more rows than independent samples, and an export can go wrong in ways
 a spreadsheet hides. Before anything is plotted or modeled, fireflies checks that every unit
@@ -98,10 +98,32 @@ Rscript -e 'fireflies::install_cli()'            # writes ~/.local/bin/fireflies
 fireflies settings-template --out settings.csv   # then edit the column names
 fireflies check export.csv --settings settings.csv
 fireflies check export.csv --settings settings.csv --json
+fireflies stats export.csv --settings settings.csv --measure freq
+fireflies plot export.csv --settings settings.csv --measure freq --out freq.pdf
 ```
 
-Exit codes: 0 no warnings, 1 warnings (report written), 2 export refused, 64 usage or
-settings error. `fireflies help check` describes the JSON fields. For coding agents:
+`stats` and `plot` run the checks first and take `--json` too. On the bundled races:
+
+```
+$ fireflies stats races.csv --settings races-settings.csv --measure speed_m_s
+...
+fireflies fit: speed_m_s (none), afex::mixed, Kenward-Roger df
+  y ~ group + (1 | top) + (1 | middle)
+  rows = 381, top = 8, middle = 41, bottom = 381
+
+  term num_df den_df     F       p
+ group      1  5.987 6.747 0.04088
+
+Groups (Bonferroni over 1, measured scale):
+    contrast estimate     SE   lower    upper    df      t       p
+ dirt - turf  -0.4086 0.1573 -0.7937 -0.02349 5.987 -2.598 0.04088
+```
+
+Each track has one surface, so the test rests on 8 racetracks, not on 41 races or 381 horses.
+
+Exit codes: 0 no warnings, 1 warnings from the checks or messages from the model (output
+written), 2 export refused, 64 usage, settings or model error, 70 internal error.
+`fireflies help check`, `help stats` and `help plot` describe the options. For coding agents:
 [AGENTS.md](AGENTS.md).
 
 ## The settings file
@@ -118,14 +140,14 @@ format and the list of checks: [docs/input-format.md](docs/input-format.md).
 ## Status
 
 - **Released (0.1.0):** the checker, for calcium-imaging data.
-- **In development (this version):** the checker for any three-level data, and, in R,
-  `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`. They are not in a
-  release and may change. The figures draw the bottom-level units, the middle-level means and
+- **In development (this version):** the checker for any three-level data; in R,
+  `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`; and
+  `fireflies plot` and `fireflies stats`, which run them from a shell. They are not in a release and may change. The figures draw the bottom-level units, the middle-level means and
   the group mean; the top level is not drawn. The default model has a random intercept and
   condition effect for each middle-level unit and no other random effects; the `random`
-  argument sets others.
-- **Planned:** the commands `fireflies plot` and `fireflies stats`, and a browser version that
-  loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) tests mixed models (`afex` with
+  argument sets others. Data without conditions get an intercept for each top-level and each
+  middle-level unit instead.
+- **Planned:** a browser version that loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) tests mixed models (`afex` with
   Kenward-Roger degrees of freedom) in webR, R compiled to WebAssembly, so the browser version
   can keep your data on your machine.
 

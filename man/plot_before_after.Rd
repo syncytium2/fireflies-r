@@ -22,14 +22,15 @@ plot_before_after(data, settings = NULL, measure, compare = NULL,
   swarm_width = 0.3, swarm_method = "smiley", panel_spacing = NULL,
   x_expand = NULL, hide_xlabels = FALSE, hide_xticks = FALSE,
   hide_facet_titles = FALSE, top_margin = 0.5, left_margin = 0.5,
-  font = "sans", font_size = 11)
+  font = "sans", font_size = 11, series = NULL)
 plot_levels(data, settings = NULL, measure, condition = NULL, axis = NULL,
   ylabel = NULL, cells = TRUE, empty_counts = NULL, shape = NULL,
   nudge = 0.35, swarm_width = 0.3, swarm_method = "smiley",
   panel_spacing = NULL, x_expand = NULL, hide_xlabels = FALSE,
   hide_xticks = FALSE, top_margin = 0.5, left_margin = 0.5,
-  font = "sans", font_size = 11)
-summarize_levels(data, settings = NULL, measure, compare = NULL)
+  font = "sans", font_size = 11, series = NULL)
+summarize_levels(data, settings = NULL, measure, compare = NULL,
+  series = NULL)
 }
 \arguments{
 \item{data}{A data frame, or the result of \code{check_export()}.}
@@ -65,6 +66,8 @@ composed page.}
 \item{font, font_size}{Text family and size. The default \code{"sans"} works on
 every graphics device; give \code{"Arial"} where the device has it, as the
 lab's manuscript figures do.}
+\item{series}{The series to draw. Required when the settings declare a
+\code{series} column that holds more than one; series are never pooled.}
 }
 \details{
 Middle-level units are keyed by their top-level unit as well, so slice
