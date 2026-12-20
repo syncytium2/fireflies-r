@@ -3,7 +3,8 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25205043.svg)](https://doi.org/10.5281/zenodo.25205043)
 
 Checks for data nested three levels deep: cells in slices in animals, horses in races at
-racetracks, runners in age groups at events, pupils in classes in schools.
+racetracks, pupils in classes in schools. The development version also has figures and mixed
+models for the same data.
 
 Data like these have more rows than independent samples, and an export can go wrong in ways
 a spreadsheet hides. Before anything is plotted or modeled, fireflies checks that every unit
@@ -65,7 +66,12 @@ install.packages("remotes")
 remotes::install_github("syncytium2/fireflies-r")
 ```
 
-Requires R 4.1 or later; depends only on base R and jsonlite.
+This installs the development version, which this page describes. Requires R 4.1 or later; also
+installs jsonlite, ggplot2, ggbeeswarm, scales, afex and emmeans.
+
+The only release, 0.1.0, checks calcium-imaging data only and requires the roles `animal`,
+`slice`, `condition` and `event_count`. To install it:
+`remotes::install_github("syncytium2/fireflies-r@v0.1.0")`.
 
 ## Use in R
 
@@ -111,12 +117,20 @@ format and the list of checks: [docs/input-format.md](docs/input-format.md).
 
 ## Status
 
-Version 0.2.0 checks exports. Planned: figures that show every unit, every parent and every
-group on one figure, and mixed models that treat the upper levels, not the individual rows,
-as the sampled units, as `fireflies plot` and `fireflies stats`; and a browser version that
-loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) shows the planned models
-(`afex` with Kenward-Roger degrees of freedom) running in webR, R compiled to WebAssembly, so
-the browser version can keep your data on your machine. Changes: [NEWS.md](NEWS.md).
+- **Released (0.1.0):** the checker, for calcium-imaging data.
+- **In development (this version):** the checker for any three-level data, and, in R,
+  `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`. They are not in a
+  release and may change. The figures draw the bottom-level units, the middle-level means and
+  the group mean; the top level is not drawn. The default model has a random intercept and
+  condition effect for each middle-level unit and no other random effects; the `random`
+  argument sets others.
+- **Planned:** the commands `fireflies plot` and `fireflies stats`, and a browser version that
+  loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) tests mixed models (`afex` with
+  Kenward-Roger degrees of freedom) in webR, R compiled to WebAssembly, so the browser version
+  can keep your data on your machine.
+
+The example model on the front page was chosen for its simulated design and is not the
+package's default. Changes: [NEWS.md](NEWS.md).
 
 All data in this repository are simulated: `inst/extdata/demo.csv` is made by
 [`data-raw/simulate-demo.R`](data-raw/simulate-demo.R) and `inst/extdata/races.csv` by
@@ -127,8 +141,9 @@ All data in this repository are simulated: `inst/extdata/demo.csv` is made by
 DeFazio R (2026). fireflies: checks for calcium-imaging event data from cells nested in
 slices and animals. Version 0.1.0. https://doi.org/10.5281/zenodo.25205043
 
-Also in [CITATION.cff](CITATION.cff) and, in R, `citation("fireflies")`. Cite the version you
-used; each release has its own DOI on Zenodo.
+Also in [CITATION.cff](CITATION.cff) and, in R, `citation("fireflies")`. That DOI covers 0.1.0,
+the calcium-imaging checker only. The development version has no release or DOI yet; if you used
+it, give the commit as well.
 
 ## License
 

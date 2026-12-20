@@ -2,7 +2,7 @@
 \alias{plot_before_after}
 \alias{plot_levels}
 \alias{summarize_levels}
-\title{Figures that show every level of nested data}
+\title{Figures of nested data: units, middle-level means and group means}
 \description{
 \code{plot_before_after()} draws, for each group, every bottom-level unit
 (cells, horses) as a small dot, each middle-level unit's mean (slices, races)

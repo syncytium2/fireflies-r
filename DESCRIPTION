@@ -16,7 +16,9 @@ Description: Checks exports of data nested three levels deep, such as cells
     duplicate rows, missing reference conditions, inconsistent labels, values
     an axis cannot show and, for event data, agreement between event counts
     and measures. Every problem is reported with the rows involved and
-    no row is dropped. Includes a command-line tool with JSON output for
+    no row is dropped. Also draws the units, their means and the group means
+    on one figure, and fits linear mixed models with Kenward-Roger degrees of
+    freedom. Includes a command-line tool with JSON output for
     scripts and coding agents.
 License: MIT + file LICENSE
 Encoding: UTF-8

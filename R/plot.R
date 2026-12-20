@@ -1,4 +1,4 @@
-# plot_before_after(): every level of nested data on one figure. Bottom-level
+# plot_before_after(): nested data on one figure (the top level is not drawn). Bottom-level
 # units as a swarm of small dots, middle-level means as larger colored dots
 # joined across conditions, and the group mean +/- SE of the middle-level means
 # in black. One panel per group. Nothing is dropped: values above the axis are
@@ -77,7 +77,7 @@ summarize_levels <- function(data, settings = NULL, measure, compare = NULL) {
 
 #' Before/after figure of nested data
 #'
-#' Draws every level on one figure, one panel per group: the bottom-level units
+#' Draws nested data on one figure (the top level is not drawn), one panel per group: the bottom-level units
 #' (cells, horses) as small dots, each middle-level unit's mean (slice, race) as
 #' a colored dot joined across conditions, and the group mean +/- SE of those
 #' means in black.

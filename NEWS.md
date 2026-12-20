@@ -16,8 +16,8 @@ Statistics.
 
 Figures.
 
-- `plot_before_after()` draws every level on one figure, one panel per group: bottom-level
-  units as a swarm, middle-level means joined across conditions, and the group mean +/- SE
+- `plot_before_after()` draws the bottom and middle levels and the group mean on one figure (the
+  top level is not drawn), one panel per group: bottom-level units as a swarm, middle-level means joined across conditions, and the group mean +/- SE
   of those means. `plot_levels()` draws one condition with the groups side by side.
   `summarize_levels()` returns the means behind both.
 - Ported from the figure code behind the author's lab's manuscript figures, and checked
@@ -28,7 +28,7 @@ Figures.
   events, rate 0) are counted n/N under each condition.
 - New imports: ggplot2, ggbeeswarm, scales.
 
-# fireflies 0.2.0
+# fireflies 0.2.0 (not released; part of the development version)
 
 Any three-level nesting, not only calcium imaging.
 

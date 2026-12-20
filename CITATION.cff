@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use fireflies, please cite it as below."
+message: "If you use fireflies, please cite it as below. This DOI covers release 0.1.0, the calcium-imaging checker; the development version has no release or DOI yet."
 type: software
 title: "fireflies: checks for calcium-imaging event data from cells nested in slices and animals"
 abstract: >-

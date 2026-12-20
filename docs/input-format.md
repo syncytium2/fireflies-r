@@ -1,12 +1,12 @@
-# fireflies input format (version 0.2.0)
+# fireflies input format (development version)
 
 fireflies reads one table in which each row is a unit nested three levels deep: cells in
 slices in animals, horses in races at racetracks, pupils in classes in schools, patients in
 wards in hospitals. A second small file, the **column settings**, tells fireflies which column
 is which and what to call each level. Nothing about any one field or lab is built in.
 
-The checker (`check_export()`, `fireflies check`) implements everything on this page. Figures
-and models will read the same format.
+The checker (`check_export()`, `fireflies check`) implements everything on this page. The
+figure and model functions read the same format.
 
 ## The data table (CSV)
 

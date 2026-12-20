@@ -1,8 +1,10 @@
 # fireflies for coding agents
 
 fireflies checks data nested three levels deep: cells in slices in animals, horses in races
-at racetracks, pupils in classes in schools. Today it has one working command, `check`. `plot` and `stats` are planned and answer
-"not available yet" (exit 64).
+at racetracks, pupils in classes in schools. Today it has one working command, `check`. `plot`
+and `stats` are planned as commands and answer "not available yet" (exit 64). In R, the
+development version has `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`;
+they are not in a release and may change.
 
 ## Install
 
@@ -10,6 +12,11 @@ at racetracks, pupils in classes in schools. Today it has one working command, `
 Rscript -e 'install.packages("remotes"); remotes::install_github("syncytium2/fireflies-r")'
 Rscript -e 'fireflies::install_cli()'   # writes ~/.local/bin/fireflies; that folder must be on PATH
 ```
+
+This installs the development version, which this page describes. It needs R 4.1 or later and
+also installs jsonlite, ggplot2, ggbeeswarm, scales, afex and emmeans. The only release, 0.1.0,
+checks calcium-imaging data only and requires the roles `animal`, `slice`, `condition` and
+`event_count`.
 
 No install of the command is needed to use it from R: `fireflies::cli(c("check", ...))`
 returns the same exit status.
