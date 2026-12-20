@@ -52,11 +52,11 @@ log10 fit, \code{ratio} and its limits are 10 to the estimate and its limits:
 a ratio of geometric means. A square-root contrast has no such
 back-transformation and is reported on the square-root scale.
 
-The defaults reproduce the analysis Amanda Gibson wrote for the pairs5
-experiments in the author's lab (\code{sex * treatment + (1 + treatment |
-slice)}, Kenward-Roger df, Bonferroni contrasts). On those data the package's
-F tests, df, p-values and contrasts agree with that analysis to within
-2e-5 (relative) in 48 models.
+The defaults follow a mixed-model analysis Amanda Gibson wrote for the
+author's lab (\code{group * condition + (1 + condition | middle)},
+Kenward-Roger df, Bonferroni contrasts). On that lab's data, which are not
+public, the package's F tests, df, p-values and contrasts agree with that
+analysis to within 2e-5 (relative) in 48 models.
 
 Which contrasts to report (pooled or within group) is a judgment about the F
 tests; \code{posthoc()} gives either and decides nothing.

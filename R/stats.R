@@ -2,8 +2,8 @@
 # Kenward-Roger degrees of freedom (afex::mixed, pbkrtest), and Bonferroni-
 # adjusted pairwise contrasts from emmeans.
 #
-# The defaults follow the analysis written for the author's lab's pairs5
-# manuscript by Amanda Gibson (fixed effects group x condition; a random
+# The defaults follow a mixed-model analysis Amanda Gibson wrote for the
+# author's lab (fixed effects group x condition; a random
 # intercept and condition slope per middle-level unit; sum-to-zero contrasts;
 # the measure's transform applied before fitting; contrasts on the model scale,
 # log10 contrasts also back-transformed to ratios). Everything is an argument.
