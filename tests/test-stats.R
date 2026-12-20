@@ -20,7 +20,7 @@ check("default model: condition slope per slice",
 check("frequency keeps every row (sqrt admits zeros)", fit$n[["rows"]] == nrow(demo))
 check("print runs", length(capture.output(print(fit))) > 3)
 
-# Same fit by hand with lme4/afex, on columns named as in the lab's analysis.
+# Same fit by hand with lme4/afex.
 d <- demo; d$slice <- factor(paste(d$mouse_id, d$slice_id))
 d$treatment <- factor(d$treatment, levels = c("drug", "baseline")); d$group_id <- factor(d$group_id)
 ref <- suppressMessages(afex::mixed(sqrt(freq) ~ group_id * treatment + (1 + treatment | slice),

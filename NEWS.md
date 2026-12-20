@@ -1,5 +1,14 @@
 # fireflies (development version)
 
+Empty units.
+
+- `check` now warns about units with no events (in every condition, or in some), middle-level
+  units where nothing has events, and middle-level units with no value for a measure, and lists
+  the rows. Whether to keep them is your decision. `--accept-empty` (`accept_empty = TRUE` in R)
+  records that you are keeping them and turns the warnings into notes. Nothing is removed.
+- The SE in `summarize_levels()` and the figures counts only middle-level units that have a value.
+  It used to count those without one, which made the bars too short.
+
 Commands.
 
 - `fireflies stats` fits a mixed model to one measure and reports F tests and every contrast
@@ -27,10 +36,6 @@ Statistics.
   (an amplitude with no events) are left out of the fit and listed, not dropped from the
   data. `posthoc()` gives Bonferroni-adjusted pairwise contrasts, pooled or within group, on
   the model scale, with ratios of geometric means for log10 fits.
-- The defaults follow a mixed-model analysis Amanda Gibson wrote for the author's lab. On
-  that lab's data, which are not public, 48 models (frequency, amplitude and width, with
-  slope and intercept-only random effects) agree with hers in every F test, df, p-value and
-  contrast to within 2e-5 (relative).
 - New imports: afex, emmeans.
 
 Figures.
@@ -39,10 +44,6 @@ Figures.
   top level is not drawn), one panel per group: bottom-level units as a swarm, middle-level means joined across conditions, and the group mean +/- SE
   of those means. `plot_levels()` draws one condition with the groups side by side.
   `summarize_levels()` returns the means behind both.
-- Ported from the figure code behind the author's lab's manuscript figures, and checked
-  against it: on the simulated data, every layer's built positions, colors and shapes, and
-  the axis breaks, are identical for frequency, amplitude and width, before/after and
-  baseline.
 - Nothing is hidden: values above the axis are counted in a note, and empty units (no
   events, rate 0) are counted n/N under each condition.
 - New imports: ggplot2, ggbeeswarm, scales.

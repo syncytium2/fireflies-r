@@ -2,11 +2,10 @@
 # Kenward-Roger degrees of freedom (afex::mixed, pbkrtest), and Bonferroni-
 # adjusted pairwise contrasts from emmeans.
 #
-# The defaults follow a mixed-model analysis Amanda Gibson wrote for the
-# author's lab (fixed effects group x condition; a random
-# intercept and condition slope per middle-level unit; sum-to-zero contrasts;
-# the measure's transform applied before fitting; contrasts on the model scale,
-# log10 contrasts also back-transformed to ratios). Everything is an argument.
+# The defaults: fixed effects group x condition; a random intercept and condition
+# slope per middle-level unit; sum-to-zero contrasts; the measure's transform
+# applied before fitting; contrasts on the model scale, with log10 contrasts also
+# back-transformed to ratios. Everything is an argument.
 
 .ff_transform <- function(tr) switch(tr,
   sqrt = sqrt, log10 = log10, none = identity,

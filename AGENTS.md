@@ -92,6 +92,9 @@ that family by `adjust`, on the `scale` of the transform; log10 rows add `ratio`
 
 ## Rules
 
+- Empty units (a cell or a whole slice with no events, or no value) come back as `empty units`
+  warnings. Show them to the person and ask whether to keep them. Pass `--accept-empty` only after
+  they say to keep them; if they want them out, they remove the rows from the export.
 - `stats` reports every contrast family and chooses none. Do not pick the one with the smaller p;
   ask the person which comparison was planned.
 - A "singular fit" message means the data do not support all the random effects asked for. Report

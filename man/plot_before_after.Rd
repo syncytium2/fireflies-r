@@ -64,8 +64,8 @@ condition, and an asymmetry toward the first condition.}
 composed page.}
 \item{top_margin, left_margin}{Panel padding, cm.}
 \item{font, font_size}{Text family and size. The default \code{"sans"} works on
-every graphics device; give \code{"Arial"} where the device has it, as the
-lab's manuscript figures do.}
+every graphics device; others, such as \code{"Arial"}, only where the device has
+them.}
 \item{series}{The series to draw. Required when the settings declare a
 \code{series} column that holds more than one; series are never pooled.}
 }
@@ -74,8 +74,8 @@ Middle-level units are keyed by their top-level unit as well, so slice
 \code{s1} in two animals is two slices. Colors are numbered within each group:
 Okabe-Ito, then Paul Tol, twelve in all; past twelve the shape changes.
 
-The figures reproduce, layer for layer, the figure code the fireflies author's
-lab uses for its manuscript figures.
+A middle-level unit with no value (a slice with no events has no amplitude) is
+not in the group mean, its SE or \code{n_middle}.
 }
 \value{A ggplot object, or for \code{summarize_levels()} a list with
 \code{data}, \code{middle} (\code{s_mean}, \code{s_median}) and \code{group}

@@ -35,6 +35,8 @@
     "Options:",
     "  --settings FILE   Column settings CSV (required). See: fireflies settings-template",
     "  --labels FILE     Label renames CSV (column,from,to), applied before checking.",
+    "  --accept-empty    Empty units have been looked at and are to be kept: report them",
+    "                    as notes, not warnings.",
     "  --json            Print a JSON report instead of text.",
     "  --max-rows N      Row numbers listed per finding (default 8 for text, 50 for",
     "                    JSON; 0 lists all). Each finding's n is always the full count.",
@@ -62,6 +64,8 @@
     "                    Default: '(1 + condition | middle)'; for data without",
     "                    conditions, '(1 | top) + (1 | middle)'.",
     "  --labels FILE     Label renames CSV (column,from,to), applied first.",
+    "  --accept-empty    Empty units have been looked at and are to be kept: report them",
+    "                    as notes, not warnings.",
     "  --json            Print a JSON report instead of text.",
     "  --max-rows N      Row numbers listed per finding; 0 lists all.",
     "",
@@ -87,6 +91,8 @@
     "  --ymin N, --ymax N  Axis limits. Values above the top are counted on the figure.",
     "  --width N, --height N  Size in inches.",
     "  --labels FILE     Label renames CSV (column,from,to), applied first.",
+    "  --accept-empty    Empty units have been looked at and are to be kept: report them",
+    "                    as notes, not warnings.",
     "  --json            Print a JSON report instead of text.",
     "  --max-rows N      Row numbers listed per finding; 0 lists all.",
     "",
@@ -321,7 +327,7 @@ cli <- function(args = commandArgs(trailingOnly = TRUE)) {
   valued <- c("settings", "labels", "max-rows", switch(cmd,
     stats = c("measure", "series", "compare", "fixed", "random"),
     plot  = c("measure", "series", "compare", "condition", "out", "ymin", "ymax", "width", "height")))
-  p <- tryCatch(.parse_args(rest, "json", valued),
+  p <- tryCatch(.parse_args(rest, c("json", "accept-empty"), valued),
                 error = function(e) e)
   if (inherits(p, "error")) return(usage_error(conditionMessage(p), cmd))
   if (length(p$pos) != 1) return(usage_error("give exactly one export file", cmd))
@@ -340,7 +346,8 @@ cli <- function(args = commandArgs(trailingOnly = TRUE)) {
   if (is.na(max_rows) || max_rows < 0) return(usage_error("--max-rows must be 0 or more", cmd))
   res <- tryCatch(
     check_export_file(p$pos, p$opt$settings,
-                      labels = if (is.null(p$opt$labels)) NULL else read_labels(p$opt$labels)),
+                      labels = if (is.null(p$opt$labels)) NULL else read_labels(p$opt$labels),
+                      accept_empty = isTRUE(p$opt[["accept-empty"]])),
     error = function(e) e)
   if (inherits(res, "error")) return(usage_error(conditionMessage(res), cmd))
   text_rows <- if (max_rows == 0) .Machine$integer.max else max_rows

@@ -50,11 +50,20 @@ WARNING events vs measures: 'amp_median' (per_event_size) should be missing when
         [rows 3, 4, 8]
 WARNING conditions: 1 slice(s) have no 'baseline' rows, so they cannot be compared with
         'baseline': 'C-m03 / C-s03'. [rows 693, 694, 695, ... 26 in all]
+WARNING empty units: 169 of 677 cell(s) have no events in any condition. Decide whether
+        to keep them (--accept-empty, or accept_empty = TRUE in R) or to remove them from
+        the export. [rows 24, 59, 118, ... 334 in all]
+WARNING empty units: 163 of 677 cell(s) have events in one condition and none in another.
+        Decide whether to keep them (--accept-empty, or accept_empty = TRUE in R) or to
+        remove them from the export. [rows 3, 4, 8, ... 163 in all]
 WARNING labels: Column 'treatment' has labels that differ only in case or spacing:
-        'drug', 'Drug'. They are kept apart. [rows 36, 37, 38, ... 677 in all]
+        'Drug', 'drug'. They are kept apart. [rows 36, 37, 38, ... 677 in all]
 
 Rows are numbered from 1 after the header. No rows were dropped.
 ```
+
+Cells and slices with no events are flagged, not removed: whether they are real silence or
+failed recordings is yours to decide. `--accept-empty` records that you are keeping them.
 
 Line breaks are added in both. Front page, with example figures on simulated data:
 https://fireflies.tonydefazio.com

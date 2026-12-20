@@ -59,20 +59,13 @@ log10 fit, \code{ratio} and its limits are 10 to the estimate and its limits:
 a ratio of geometric means. A square-root contrast has no such
 back-transformation and is reported on the square-root scale.
 
-The defaults follow a mixed-model analysis Amanda Gibson wrote for the
-author's lab (\code{group * condition + (1 + condition | middle)},
-Kenward-Roger df, Bonferroni contrasts). On that lab's data, which are not
-public, the package's F tests, df, p-values and contrasts agree with that
-analysis to within 2e-5 (relative) in 48 models.
-
 Data without conditions (or with \code{compare} naming one) are modeled as
 \code{group + (1 | top) + (1 | middle)}. A group is a property of a top-level unit
 (a track's surface, an animal's genotype), so the groups are compared across
 those units; without \code{(1 | top)} each middle-level unit would count as an
 independent replicate. The middle-level intercept is left out when it cannot
 be told apart from the top level or the residual. With conditions but one row
-per middle-level unit and condition, the default is \code{(1 | middle)}. These
-defaults are the package's own, not part of the analysis above.
+per middle-level unit and condition, the default is \code{(1 | middle)}.
 
 Which contrasts to report (pooled or within group) is a judgment about the F
 tests; \code{posthoc()} gives either and decides nothing.

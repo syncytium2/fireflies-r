@@ -117,7 +117,7 @@ summarize_levels <- function(data, settings = NULL, measure, compare = NULL,
   grp <- do.call(rbind, lapply(split(mid, list(mid$.group, mid$.x), drop = TRUE), function(m)
     data.frame(.group = m$.group[1], .x = m$.x[1],
                g_mean = mean(m$s_mean, na.rm = TRUE),
-               g_se = stats::sd(m$s_mean, na.rm = TRUE) / sqrt(nrow(m)),
+               g_se = stats::sd(m$s_mean, na.rm = TRUE) / sqrt(sum(!is.na(m$s_mean))),
                n_middle = sum(!is.na(m$s_mean)))))
   grp$g_ymin <- grp$g_mean - grp$g_se
   grp$g_ymax <- grp$g_mean + grp$g_se
@@ -291,8 +291,8 @@ plot_levels <- function(data, settings = NULL, measure, condition = NULL,
   ax <- .ff_axis(axis, m, d$.y)
   if (is.null(ylabel)) ylabel <- .ff_ylabel(m)
   am <- .ff_aes_maps(mid, shape)
-  d$.x <- d$.group                                   # groups along x, as in the
-  mid$.x <- mid$.group; grp$.x <- grp$.group         # lab's baseline figure
+  d$.x <- d$.group                                   # groups along x
+  mid$.x <- mid$.group; grp$.x <- grp$.group
 
   p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$.x, y = .data$.y, color = .data$.middle)) +
     .ff_over_max(d$.y, ax$max, levels(d$.x)[1])

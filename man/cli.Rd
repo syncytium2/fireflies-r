@@ -31,6 +31,9 @@ Commands: \code{check <export.csv> --settings <settings.csv> [--labels FILE]
 \code{\link{fit_nested}()} and \code{\link{posthoc}()}, or
 \code{\link{plot_before_after}()} or \code{\link{plot_levels}()}.
 
+All three take \code{--accept-empty}, which records that you are keeping empty
+units and reports them as notes.
+
 Exit codes: 0 no warnings; 1 warnings from the checks or messages from the
 model or figure (output written); 2 export refused; 64 usage, settings or model
 error; 70 internal error.

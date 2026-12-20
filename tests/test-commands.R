@@ -111,7 +111,7 @@ check("a crash is exit 70, not 1", r$status == 70 && any(grepl("internal error: 
 
 # ---- plot ----
 out <- file.path(td, "before-after.pdf")
-r <- run("plot", csv, "--settings", set, "--measure", "freq", "--out", out, "--json"); j <- js(r)
+r <- run("plot", csv, "--settings", set, "--measure", "freq", "--out", out, "--accept-empty", "--json"); j <- js(r)
 check("plot: before/after PDF, exit 0", r$status == 0 && j$plot == "before_after" && file.size(out) > 1000)
 size <- file.size(out)
 bad("plot never overwrites", "already exists", "plot", csv, "--settings", set, "--measure", "freq", "--out", out)
@@ -124,7 +124,7 @@ r <- run("plot", races, "--settings", rset, "--measure", "speed_m_s", "--out", f
 check("plot: values below the axis are reported, exit 1", r$status == 1 &&
       j$below_axis == sum(rd$speed_m_s < 16, na.rm = TRUE) && any(grepl("not drawn", unlist(j$messages))))
 r <- run("plot", csv, "--settings", set, "--measure", "freq", "--condition", "drug",
-         "--out", file.path(td, "drug.png"), "--json")
+         "--out", file.path(td, "drug.png"), "--accept-empty", "--json")
 check("plot --condition draws one condition", r$status == 0 && identical(js(r)$conditions, list("drug")))
 check("no stray files", !length(setdiff(list.files(td, all.files = TRUE, no.. = TRUE, pattern = "^\\.|Rplots"), character(0))))
 
