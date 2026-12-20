@@ -32,7 +32,8 @@ Statistics.
 
 - `fit_nested()` fits a linear mixed model to one measure (`afex::mixed`, Kenward-Roger df,
   sum-to-zero contrasts), with fixed and random effects written in level words: default
-  `group * condition + (1 + condition | middle)`. Rows whose transformed value is missing
+  `group * condition + (1 | top) + (1 + condition | middle) + (1 | bottom)`, the full nesting,
+  less any term the data cannot support by design. Rows whose transformed value is missing
   (an amplitude with no events) are left out of the fit and listed, not dropped from the
   data. `posthoc()` gives Bonferroni-adjusted pairwise contrasts, pooled or within group, on
   the model scale, with ratios of geometric means for log10 fits.

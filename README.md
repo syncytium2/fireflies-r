@@ -152,16 +152,14 @@ format and the list of checks: [docs/input-format.md](docs/input-format.md).
 - **In development (this version):** the checker for any three-level data; in R,
   `plot_before_after()`, `plot_levels()`, `fit_nested()` and `posthoc()`; and
   `fireflies plot` and `fireflies stats`, which run them from a shell. They are not in a release and may change. The figures draw the bottom-level units, the middle-level means and
-  the group mean; the top level is not drawn. The default model has a random intercept and
-  condition effect for each middle-level unit and no other random effects; the `random`
-  argument sets others. Data without conditions get an intercept for each top-level and each
-  middle-level unit instead.
+  the group mean; the top level is not drawn. The default model has a random intercept for every unit at each
+  level and a condition effect for each middle-level unit; the `random` argument sets others.
+  Data without conditions get an intercept for each top-level and each middle-level unit.
 - **Planned:** a browser version that loads the same package. [`spikes/webr-kr/`](spikes/webr-kr/) tests mixed models (`afex` with
   Kenward-Roger degrees of freedom) in webR, R compiled to WebAssembly, so the browser version
   can keep your data on your machine.
 
-The example model on the front page was chosen for its simulated design and is not the
-package's default. Changes: [NEWS.md](NEWS.md).
+The example model on the front page is the package's default. Changes: [NEWS.md](NEWS.md).
 
 All data in this repository are simulated: `inst/extdata/demo.csv` is made by
 [`data-raw/simulate-demo.R`](data-raw/simulate-demo.R) and `inst/extdata/races.csv` by

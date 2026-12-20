@@ -2,8 +2,8 @@
 # Kenward-Roger degrees of freedom (afex::mixed, pbkrtest), and Bonferroni-
 # adjusted pairwise contrasts from emmeans.
 #
-# The defaults: fixed effects group x condition; a random intercept and condition
-# slope per middle-level unit; sum-to-zero contrasts; the measure's transform
+# The defaults: fixed effects group x condition; random intercepts for every level
+# and a condition slope per middle-level unit; sum-to-zero contrasts; the measure's transform
 # applied before fitting; contrasts on the model scale, with log10 contrasts also
 # back-transformed to ratios. Everything is an argument.
 
@@ -13,19 +13,21 @@
 
 .ff_deparse <- function(f) paste(trimws(deparse(f, width.cutoff = 500L)), collapse = " ")
 
-# Default random effects. With conditions: an intercept and a condition effect per
-# middle-level unit, or the intercept alone when no unit has repeated rows within a
-# condition (the condition effect would then be the residual). Without conditions
-# the groups are compared across top-level units, so those get an intercept; the
-# middle level gets one only where it is distinct from the top level and from the
-# residual.
+# Default random effects: the full nesting, less any term these data cannot
+# support by design. A level is left out when it cannot be told apart from the level
+# above it or from the residual. That depends only on which rows exist, never on how
+# a fit turns out: a singular or unconverged fit is reported, not simplified.
 .ff_default_random <- function(md) {
-  if (nlevels(md$condition) > 1)
-    return(if (anyDuplicated(md[c("middle", "condition")])) "(1 + condition | middle)"
-           else "(1 | middle)")
-  nested <- nlevels(md$middle) > nlevels(droplevels(md$top))
-  if (!nested) "(1 | top)"
-  else if (anyDuplicated(md$middle)) "(1 | top) + (1 | middle)" else "(1 | top)"
+  top <- nlevels(md$middle) > nlevels(droplevels(md$top))
+  if (nlevels(md$condition) < 2) {
+    if (!top) return("(1 | top)")
+    return(if (anyDuplicated(md$middle)) "(1 | top) + (1 | middle)" else "(1 | top)")
+  }
+  slope  <- anyDuplicated(md[c("middle", "condition")]) > 0
+  bottom <- !is.null(md$bottom) && anyDuplicated(md$bottom) > 0 &&
+    nlevels(droplevels(md$bottom)) > nlevels(md$middle)
+  paste(c(if (top) "(1 | top)", if (slope) "(1 + condition | middle)" else "(1 | middle)",
+          if (bottom) "(1 | bottom)"), collapse = " + ")
 }
 
 #' Fit a linear mixed model to nested data
@@ -38,8 +40,9 @@
 #'   that has at least two levels in the data.
 #' @param random Random effects, written with the words \code{top},
 #'   \code{middle}, \code{bottom} and \code{condition}. Default
-#'   \code{"(1 + condition | middle)"}: an intercept and a condition effect per
-#'   middle-level unit. The default adapts when the data cannot support it; see
+#'   \code{"(1 | top) + (1 + condition | middle) + (1 | bottom)"}: an
+#'   intercept for each unit at every level, and a condition effect per middle-level
+#'   unit. Terms the data cannot support by design are left out of the default; see
 #'   \code{.ff_default_random}.
 #' @param transform \code{"sqrt"}, \code{"log10"} or \code{"none"}. Default: the
 #'   measure's transform in the settings.
@@ -54,7 +57,7 @@
 #'   an amplitude with no events) and the arguments used.
 fit_nested <- function(data, settings = NULL, measure, compare = NULL,
                        fixed = "group * condition",
-                       random = "(1 + condition | middle)",
+                       random = "(1 | top) + (1 + condition | middle) + (1 | bottom)",
                        transform = NULL, condition_levels = NULL, group_levels = NULL,
                        series = NULL) {
   default_fixed <- missing(fixed); default_random <- missing(random)

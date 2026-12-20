@@ -30,8 +30,9 @@ rd <- read.csv(races, stringsAsFactors = FALSE)
 # ---- stats: numbers equal the R functions, called directly ----
 r <- run("stats", csv, "--settings", set, "--measure", "freq", "--json"); j <- js(r)
 fit <- suppressMessages(fit_nested(demo, s, "freq"))
-check("singular fit: exit 1, and the message is in the JSON", r$status == 1 &&
-      j$status == "warnings" && any(grepl("singular", unlist(j$messages))))
+sing <- run("stats", csv, "--settings", set, "--measure", "width_median", "--accept-empty", "--json")
+check("singular fit: exit 1, and the message is in the JSON", sing$status == 1 &&
+      js(sing)$status == "warnings" && any(grepl("singular", unlist(js(sing)$messages))))
 check("stats: F and df equal fit_nested()", same(col(j$anova, "F"), fit$anova$F) &&
       same(col(j$anova, "den_df"), fit$anova$den_df) && same(col(j$anova, "p"), fit$anova$p))
 fam <- vapply(j$contrasts, function(x) x$by, "")

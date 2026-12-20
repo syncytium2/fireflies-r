@@ -98,7 +98,9 @@ that family by `adjust`, on the `scale` of the transform; log10 rows add `ratio`
 - `stats` reports every contrast family and chooses none. Do not pick the one with the smaller p;
   ask the person which comparison was planned.
 - A "singular fit" message means the data do not support all the random effects asked for. Report
-  it; do not change `--random` to make it go away. The bundled `demo.csv` gives one for `freq`.
+  it; do not change `--random` to make it go away. The bundled `demo.csv` gives one for
+  `width_median`. A "failed to converge" message means the results should not be relied on; say so,
+  and let the person choose a simpler model.
 - Without conditions, `stats` compares groups across `top` units: `group + (1 | top) +
   (1 | middle)`. Do not drop `(1 | top)`; each `middle` unit would then count as a replicate.
 - fireflies never drops rows. Report findings; leave choices about the data to the person.
